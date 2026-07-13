@@ -382,6 +382,82 @@
     border-color:var(--ink);
     color:var(--paper);
   }
+
+  .nav-tabs{
+    display:flex;
+    gap:8px;
+    margin-bottom:20px;
+  }
+  .nav-tab{
+    padding:9px 16px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:transparent;
+    font-family:'Inter',sans-serif;
+    font-weight:500;
+    font-size:14px;
+    color:var(--ink-soft);
+    cursor:pointer;
+  }
+  .nav-tab.active{
+    background:var(--ink);
+    border-color:var(--ink);
+    color:var(--paper);
+  }
+
+  .customer-card{
+    background:var(--paper-dark);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px;
+    margin-bottom:12px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .customer-card h3{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:16px;
+    margin:0 0 4px;
+  }
+  .customer-card .cust-username{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+  }
+  .customer-card .cust-pending{
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:500;
+    font-size:16px;
+    color:var(--gold);
+    background:var(--gold-bg);
+    padding:4px 9px;
+    border-radius:6px;
+  }
+  .customer-card .cust-actions{
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+  .cust-actions button{
+    border:1px solid var(--line);
+    background:#fff;
+    border-radius:7px;
+    padding:7px 12px;
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    cursor:pointer;
+    color:var(--ink);
+  }
+  .cust-actions button:hover{background:var(--paper);}
+  .cust-actions .settle-btn{background:var(--stamp);color:var(--paper);border-color:var(--stamp);}
+  .cust-actions .settle-btn:hover{background:var(--stamp-dark);}
+  .cust-actions .settle-btn:disabled{opacity:0.35;cursor:not-allowed;background:var(--stamp);}
+  .cust-actions .del-cust-btn{color:var(--ink-soft);font-size:16px;padding:6px 9px;}
+  .cust-actions .del-cust-btn:hover{color:var(--stamp);}
 </style>
 </head>
 <body>
@@ -391,23 +467,64 @@
     <p id="count-label">cargando...</p>
   </div>
 
-  <div class="toolbar">
-    <div class="search-box">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input id="search" type="text" placeholder="Buscar producto...">
-    </div>
-    <button class="add-btn" id="open-modal">+ Nuevo producto</button>
+  <div class="nav-tabs">
+    <button class="nav-tab active" id="tab-catalog">Catálogo</button>
+    <button class="nav-tab" id="tab-customers">Clientes</button>
   </div>
 
-  <div class="chips" id="chips"></div>
+  <div id="view-catalog">
+    <div class="toolbar">
+      <div class="search-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="search" type="text" placeholder="Buscar producto...">
+      </div>
+      <button class="add-btn" id="open-modal">+ Nuevo producto</button>
+    </div>
 
-  <div class="grid" id="grid"></div>
-  <div class="empty" id="empty" style="display:none;">
-    <p>Aún no hay productos</p>
-    <span>Agrega el primero con "Nuevo producto".</span>
+    <div class="chips" id="chips"></div>
+
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" style="display:none;">
+      <p>Aún no hay productos</p>
+      <span>Agrega el primero con "Nuevo producto".</span>
+    </div>
+  </div>
+
+  <div id="view-customers" style="display:none;">
+    <div class="toolbar">
+      <div style="flex:1;"></div>
+      <button class="add-btn" id="open-customer-modal">+ Nuevo cliente</button>
+    </div>
+    <div id="customer-list"></div>
+    <div class="empty" id="customer-empty" style="display:none;">
+      <p>Aún no hay clientes</p>
+      <span>Crea uno con "Nuevo cliente" para darle acceso a la tienda.</span>
+    </div>
   </div>
 
   <div id="status"></div>
+</div>
+
+<div class="overlay" id="customer-overlay">
+  <div class="modal">
+    <h2>Nuevo cliente</h2>
+    <div class="field">
+      <label>Nombre</label>
+      <input id="f-cust-name" type="text" placeholder="Ej. María Pérez">
+    </div>
+    <div class="field">
+      <label>Usuario</label>
+      <input id="f-cust-username" type="text" placeholder="Ej. maria">
+    </div>
+    <div class="field">
+      <label>Contraseña</label>
+      <input id="f-cust-password" type="text" placeholder="mínimo 4 caracteres">
+    </div>
+    <div class="modal-actions">
+      <button id="customer-cancel">Cancelar</button>
+      <button class="save" id="customer-save">Crear cliente</button>
+    </div>
+  </div>
 </div>
 
 <div class="overlay" id="overlay">
@@ -782,6 +899,123 @@ document.getElementById('checkout-confirm').addEventListener('click', async () =
     closeCheckout();
     await loadProducts(true);
     statusEl.textContent = `venta registrada: ${fmtPrice(sale.total)} (${sale.paymentMethod})`;
+  }catch(e){
+    alert(e.message);
+  }
+});
+
+const CUSTOMERS_URL = '/api/customers';
+
+document.getElementById('tab-catalog').addEventListener('click', () => switchTab('catalog'));
+document.getElementById('tab-customers').addEventListener('click', () => switchTab('customers'));
+
+function switchTab(tab){
+  document.getElementById('tab-catalog').classList.toggle('active', tab === 'catalog');
+  document.getElementById('tab-customers').classList.toggle('active', tab === 'customers');
+  document.getElementById('view-catalog').style.display = tab === 'catalog' ? 'block' : 'none';
+  document.getElementById('view-customers').style.display = tab === 'customers' ? 'block' : 'none';
+  if(tab === 'customers') loadCustomers();
+}
+
+async function loadCustomers(){
+  try{
+    const res = await fetch(CUSTOMERS_URL);
+    if(!res.ok) throw new Error('bad response');
+    const customers = await res.json();
+    renderCustomers(customers);
+  }catch(e){
+    statusEl.textContent = 'no se pudo cargar la lista de clientes';
+  }
+}
+
+function renderCustomers(customers){
+  const list = document.getElementById('customer-list');
+  const empty = document.getElementById('customer-empty');
+
+  if(customers.length === 0){
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  list.innerHTML = customers.map(c => `
+    <div class="customer-card" data-id="${c.id}">
+      <div>
+        <h3>${c.name}</h3>
+        <span class="cust-username">usuario: ${c.username}</span>
+      </div>
+      <div class="cust-actions">
+        <span class="cust-pending">${fmtPrice(c.pending_total)}</span>
+        <button class="settle-btn" data-id="${c.id}" ${Number(c.pending_total) === 0 ? 'disabled' : ''}>Marcar pagado</button>
+        <button class="del-cust-btn" data-id="${c.id}" title="Eliminar cliente">✕</button>
+      </div>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.settle-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if(!confirm('¿Confirmas que este cliente ya pagó su cuenta pendiente?')) return;
+      try{
+        const res = await fetch(`${CUSTOMERS_URL}/${btn.dataset.id}/settle`, { method: 'POST' });
+        if(!res.ok) throw new Error('No se pudo liquidar');
+        loadCustomers();
+      }catch(e){
+        statusEl.textContent = 'no se pudo marcar como pagado';
+      }
+    });
+  });
+
+  list.querySelectorAll('.del-cust-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if(!confirm('¿Eliminar este cliente? También se borra su historial de pedidos.')) return;
+      try{
+        const res = await fetch(`${CUSTOMERS_URL}/${btn.dataset.id}`, { method: 'DELETE' });
+        if(!res.ok) throw new Error('No se pudo eliminar');
+        loadCustomers();
+      }catch(e){
+        statusEl.textContent = 'no se pudo eliminar el cliente';
+      }
+    });
+  });
+}
+
+const customerOverlay = document.getElementById('customer-overlay');
+
+document.getElementById('open-customer-modal').addEventListener('click', () => {
+  customerOverlay.classList.add('show');
+  document.getElementById('f-cust-name').focus();
+});
+document.getElementById('customer-cancel').addEventListener('click', closeCustomerModal);
+customerOverlay.addEventListener('click', (e) => { if(e.target === customerOverlay) closeCustomerModal(); });
+
+function closeCustomerModal(){
+  customerOverlay.classList.remove('show');
+  ['f-cust-name','f-cust-username','f-cust-password'].forEach(id => document.getElementById(id).value = '');
+}
+
+document.getElementById('customer-save').addEventListener('click', async () => {
+  const name = document.getElementById('f-cust-name').value.trim();
+  const username = document.getElementById('f-cust-username').value.trim();
+  const password = document.getElementById('f-cust-password').value;
+
+  if(!name || !username || password.length < 4){
+    alert('Ingresa nombre, usuario y una contraseña de al menos 4 caracteres.');
+    return;
+  }
+
+  try{
+    const res = await fetch(CUSTOMERS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, username, password })
+    });
+    if(!res.ok){
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'No se pudo crear el cliente');
+    }
+    closeCustomerModal();
+    loadCustomers();
   }catch(e){
     alert(e.message);
   }

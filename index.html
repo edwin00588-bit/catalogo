@@ -16,8 +16,6 @@
     --gold:#B8862E;
     --gold-bg:#F4E7C8;
     --line:#C9BEA3;
-    --whatsapp:#25D366;
-    --whatsapp-dark:#1DA851;
   }
   *{box-sizing:border-box;}
   body{margin:0;background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;}
@@ -53,6 +51,91 @@
     color:rgba(239,231,216,0.65);
     font-family:'IBM Plex Mono',monospace;
   }
+
+  /* Login */
+  .login-wrap{
+    max-width:340px;
+    margin:60px auto;
+    padding:0 20px;
+  }
+  .login-card{
+    background:var(--paper-dark);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:24px;
+  }
+  .login-card h2{
+    font-family:'Fraunces',serif;
+    font-size:20px;
+    margin:0 0 16px;
+    font-weight:600;
+  }
+  .field{margin-bottom:12px;}
+  .field label{
+    display:block;
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-bottom:5px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .field input{
+    width:100%;
+    padding:9px 11px;
+    border-radius:7px;
+    border:1px solid var(--line);
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    background:#fff;
+    color:var(--ink);
+  }
+  .field input:focus{outline:2px solid var(--stamp);outline-offset:-1px;}
+  .login-btn{
+    width:100%;
+    background:var(--stamp);
+    color:var(--paper);
+    border:none;
+    border-radius:8px;
+    padding:11px 18px;
+    font-family:'Inter',sans-serif;
+    font-weight:500;
+    font-size:14px;
+    cursor:pointer;
+    margin-top:6px;
+  }
+  .login-btn:hover{background:var(--stamp-dark);}
+  .login-error{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--stamp);
+    margin-top:10px;
+    display:none;
+  }
+
+  /* Account bar */
+  .account-bar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:16px;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .account-info{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+  }
+  .account-info strong{color:var(--gold);font-size:14px;}
+  .logout-btn{
+    border:none;
+    background:none;
+    color:var(--ink-soft);
+    font-size:12px;
+    cursor:pointer;
+    text-decoration:underline;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .logout-btn:hover{color:var(--stamp);}
 
   .toolbar{
     display:flex;
@@ -194,6 +277,39 @@
   .empty p{font-family:'Fraunces',serif;font-size:18px;margin:0 0 6px;color:var(--ink);}
   .empty span{font-size:13px;}
 
+  .pending-section{
+    margin-top:32px;
+    padding-top:20px;
+    border-top:1px solid var(--line);
+  }
+  .pending-section h2{
+    font-family:'Fraunces',serif;
+    font-size:18px;
+    margin:0 0 12px;
+    font-weight:600;
+  }
+  .pending-order{
+    background:var(--paper-dark);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:12px 14px;
+    margin-bottom:10px;
+    font-size:13px;
+  }
+  .pending-order .po-date{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+  }
+  .pending-order .po-items{color:var(--ink-soft);}
+  .pending-order .po-total{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--gold);
+    font-weight:500;
+    margin-top:6px;
+  }
+
   #status{
     font-family:'IBM Plex Mono',monospace;
     font-size:11px;
@@ -230,9 +346,9 @@
   }
   .cart-info .cart-count{font-size:11px;opacity:0.65;}
   .cart-info .cart-total{font-size:18px;font-weight:500;color:var(--gold);}
-  .whatsapp-btn{
-    background:var(--whatsapp);
-    color:#fff;
+  .confirm-btn{
+    background:var(--stamp);
+    color:var(--paper);
     border:none;
     border-radius:8px;
     padding:11px 18px;
@@ -241,11 +357,8 @@
     font-size:14px;
     cursor:pointer;
     white-space:nowrap;
-    display:flex;
-    align-items:center;
-    gap:8px;
   }
-  .whatsapp-btn:hover{background:var(--whatsapp-dark);}
+  .confirm-btn:hover{background:var(--stamp-dark);}
 
   .overlay{
     position:fixed;inset:0;
@@ -298,25 +411,6 @@
     color:var(--gold);
     font-size:19px;
   }
-  .field{margin:14px 0 0;}
-  .field label{
-    display:block;
-    font-size:12px;
-    color:var(--ink-soft);
-    margin-bottom:5px;
-    font-family:'IBM Plex Mono',monospace;
-  }
-  .field input{
-    width:100%;
-    padding:9px 11px;
-    border-radius:7px;
-    border:1px solid var(--line);
-    font-family:'Inter',sans-serif;
-    font-size:14px;
-    background:#fff;
-    color:var(--ink);
-  }
-  .field input:focus{outline:2px solid var(--stamp);outline-offset:-1px;}
   .modal-actions{
     display:flex;
     gap:8px;
@@ -334,15 +428,41 @@
     background:transparent;
     color:var(--ink);
   }
-  .modal-actions .send{background:var(--whatsapp);color:#fff;border-color:var(--whatsapp);}
-  .modal-actions .send:hover{background:var(--whatsapp-dark);}
+  .modal-actions .save{background:var(--stamp);color:var(--paper);border-color:var(--stamp);}
+  .modal-actions .save:hover{background:var(--stamp-dark);}
 </style>
 </head>
 <body>
-<div class="wrap">
+
+<div class="login-wrap" id="login-wrap">
+  <div class="cover">
+    <h1>Tienda de la Confianza</h1>
+    <p>Ingresa con tu usuario para ver el catálogo</p>
+  </div>
+  <div class="login-card">
+    <h2>Iniciar sesión</h2>
+    <div class="field">
+      <label>Usuario</label>
+      <input id="f-username" type="text" autocomplete="username">
+    </div>
+    <div class="field">
+      <label>Contraseña</label>
+      <input id="f-password" type="password" autocomplete="current-password">
+    </div>
+    <button class="login-btn" id="login-btn">Entrar</button>
+    <p class="login-error" id="login-error">Usuario o contraseña incorrectos.</p>
+  </div>
+</div>
+
+<div class="wrap" id="store-wrap" style="display:none;">
   <div class="cover">
     <h1>Tienda de la Confianza</h1>
     <p id="count-label">cargando...</p>
+  </div>
+
+  <div class="account-bar">
+    <div class="account-info">Hola, <strong id="customer-name"></strong> · debes <strong id="pending-total">$0</strong></div>
+    <button class="logout-btn" id="logout-btn">Cerrar sesión</button>
   </div>
 
   <div class="toolbar">
@@ -360,6 +480,11 @@
     <span>Vuelve pronto.</span>
   </div>
 
+  <div class="pending-section" id="pending-section" style="display:none;">
+    <h2>Tu cuenta pendiente</h2>
+    <div id="pending-list"></div>
+  </div>
+
   <div id="status"></div>
 </div>
 
@@ -368,7 +493,7 @@
     <span class="cart-count" id="cart-count">0 productos</span>
     <span class="cart-total" id="cart-total">$0</span>
   </div>
-  <button class="whatsapp-btn" id="order-btn">Pedir por WhatsApp</button>
+  <button class="confirm-btn" id="order-btn">Agregar a mi cuenta</button>
 </div>
 
 <div class="overlay" id="order-overlay">
@@ -376,29 +501,27 @@
     <h2>Confirmar pedido</h2>
     <div class="checkout-items" id="order-items"></div>
     <div class="checkout-total">
-      <span>Total</span>
+      <span>Total del pedido</span>
       <strong id="order-total-amt">$0</strong>
-    </div>
-    <div class="field">
-      <label>Tu nombre</label>
-      <input id="f-customer-name" type="text" placeholder="Ej. María Pérez">
     </div>
     <div class="modal-actions">
       <button id="order-cancel">Cancelar</button>
-      <button class="send" id="order-send">Enviar por WhatsApp</button>
+      <button class="save" id="order-confirm">Confirmar</button>
     </div>
   </div>
 </div>
 
 <script>
 const API_URL = '/api/products';
-const WHATSAPP_NUMBER = '573014710235';
 
 let products = [];
 let activeCategory = 'todos';
 let searchTerm = '';
 let cart = {}; // productId -> cantidad
+let me = null; // { id, name, pendingTotal, orders }
 
+const loginWrap = document.getElementById('login-wrap');
+const storeWrap = document.getElementById('store-wrap');
 const grid = document.getElementById('grid');
 const empty = document.getElementById('empty');
 const chipsEl = document.getElementById('chips');
@@ -407,6 +530,68 @@ const statusEl = document.getElementById('status');
 
 function fmtPrice(n){
   return '$' + Number(n).toLocaleString('es-CO', {minimumFractionDigits: 0, maximumFractionDigits: 2});
+}
+
+function getToken(){
+  return localStorage.getItem('customerToken');
+}
+function setToken(token){
+  localStorage.setItem('customerToken', token);
+}
+function clearToken(){
+  localStorage.removeItem('customerToken');
+}
+
+async function authedFetch(url, options = {}){
+  const res = await fetch(url, {
+    ...options,
+    headers: {
+      ...(options.headers || {}),
+      Authorization: 'Bearer ' + getToken()
+    }
+  });
+  if(res.status === 401){
+    clearToken();
+    showLogin();
+    throw new Error('Sesión expirada');
+  }
+  return res;
+}
+
+function showLogin(){
+  loginWrap.style.display = 'block';
+  storeWrap.style.display = 'none';
+}
+
+function showStore(){
+  loginWrap.style.display = 'none';
+  storeWrap.style.display = 'block';
+}
+
+async function loadMe(){
+  const res = await authedFetch('/api/me');
+  if(!res.ok) throw new Error('bad response');
+  me = await res.json();
+  document.getElementById('customer-name').textContent = me.name;
+  document.getElementById('pending-total').textContent = fmtPrice(me.pendingTotal);
+  renderPending();
+}
+
+function renderPending(){
+  const section = document.getElementById('pending-section');
+  const list = document.getElementById('pending-list');
+  if(!me.orders || me.orders.length === 0){
+    section.style.display = 'none';
+    return;
+  }
+  section.style.display = 'block';
+  list.innerHTML = me.orders.map(o => `
+    <div class="pending-order">
+      <div class="po-date">${new Date(o.date || o.created_at).toLocaleString('es-CO')}</div>
+      <div class="po-items">${o.items.map(it => `${it.qty}x ${it.name}`).join(', ')}</div>
+      <div class="po-total">${fmtPrice(o.total)}</div>
+    </div>
+  `).join('');
 }
 
 async function loadProducts(){
@@ -558,7 +743,6 @@ function openOrder(){
     </div>
   `).join('');
   document.getElementById('order-total-amt').textContent = fmtPrice(cartTotal());
-  document.getElementById('f-customer-name').value = '';
 
   orderOverlay.classList.add('show');
 }
@@ -571,26 +755,78 @@ document.getElementById('order-btn').addEventListener('click', openOrder);
 document.getElementById('order-cancel').addEventListener('click', closeOrder);
 orderOverlay.addEventListener('click', (e) => { if(e.target === orderOverlay) closeOrder(); });
 
-document.getElementById('order-send').addEventListener('click', () => {
-  const name = document.getElementById('f-customer-name').value.trim();
-  const items = cartItems();
+document.getElementById('order-confirm').addEventListener('click', async () => {
+  const items = cartItems().map(({ product, qty }) => ({ productId: product.id, qty }));
 
-  const lines = [
-    'Hola, quiero hacer este pedido:',
-    '',
-    ...items.map(({ product, qty }) => `- ${qty}x ${product.name} (${fmtPrice(product.price)} c/u) = ${fmtPrice(product.price * qty)}`),
-    '',
-    `Total: ${fmtPrice(cartTotal())}`,
-    '',
-    name ? `Mi nombre: ${name}` : ''
-  ].filter(Boolean);
+  try{
+    const res = await authedFetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items })
+    });
+    if(!res.ok){
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'No se pudo registrar el pedido');
+    }
+    const data = await res.json();
+    me.pendingTotal = data.pendingTotal;
+    me.orders = data.orders;
+    document.getElementById('pending-total').textContent = fmtPrice(me.pendingTotal);
+    renderPending();
 
-  const message = encodeURIComponent(lines.join('\n'));
-  window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${message}`, '_blank');
-  closeOrder();
+    cart = {};
+    closeOrder();
+    await loadProducts();
+    statusEl.textContent = 'pedido agregado a tu cuenta';
+  }catch(e){
+    alert(e.message);
+  }
 });
 
-loadProducts();
+document.getElementById('login-btn').addEventListener('click', async () => {
+  const username = document.getElementById('f-username').value.trim();
+  const password = document.getElementById('f-password').value;
+  const errorEl = document.getElementById('login-error');
+  errorEl.style.display = 'none';
+
+  if(!username || !password) return;
+
+  try{
+    const res = await fetch('/api/customer-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    if(!res.ok) throw new Error('bad credentials');
+    const data = await res.json();
+    setToken(data.token);
+    await start();
+  }catch(e){
+    errorEl.style.display = 'block';
+  }
+});
+
+document.getElementById('logout-btn').addEventListener('click', () => {
+  clearToken();
+  cart = {};
+  showLogin();
+});
+
+async function start(){
+  if(!getToken()){
+    showLogin();
+    return;
+  }
+  try{
+    await loadMe();
+    showStore();
+    await loadProducts();
+  }catch(e){
+    showLogin();
+  }
+}
+
+start();
 </script>
 </body>
 </html>
