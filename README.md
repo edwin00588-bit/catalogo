@@ -1,0 +1,33 @@
+# Tienda de la Confianza
+
+Catálogo de productos con carrito de venta (efectivo, transferencia o fiado), protegido con usuario y contraseña.
+
+## Uso local
+
+```
+npm install
+npm start
+```
+
+Abre http://localhost:3001 — el navegador pedirá usuario y contraseña (ver `.env`).
+
+## Variables de entorno
+
+Copia `.env.example` a `.env` y define:
+
+- `AUTH_USER` — usuario de acceso a la tienda.
+- `AUTH_PASS` — contraseña de acceso.
+- `PORT` — opcional, puerto del servidor (por defecto 3001; en Render lo asigna automáticamente).
+
+## Desplegar en Render
+
+1. Sube este proyecto a un repositorio de GitHub (crea el repo en https://github.com/new, luego `git init`, `git add`, `git commit`, `git remote add origin ...`, `git push`).
+2. Entra a https://render.com, crea una cuenta gratuita y elige **New > Web Service**.
+3. Conecta el repositorio de GitHub que acabas de crear.
+4. Configura:
+   - **Build Command:** `npm install`
+   - **Start Command:** `npm start`
+5. En la sección **Environment**, agrega las variables `AUTH_USER` y `AUTH_PASS` con el usuario y contraseña que quieras usar en producción.
+6. Despliega. Render te da una URL pública (`https://tu-app.onrender.com`) — esa es la que puedes abrir desde el celular o cualquier lugar.
+
+**Importante:** en el plan gratuito de Render, el almacenamiento en disco (`products.json`, `sales.json`) no es persistente entre reinicios del servicio — los datos pueden perderse cuando el servicio se "duerme" por inactividad y despierta de nuevo. Para una tienda en producción real, conviene migrar a una base de datos (por ejemplo PostgreSQL gratuito de Render) más adelante.

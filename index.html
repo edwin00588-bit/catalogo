@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Tienda de la Confianza</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EFE7D8;
+    --paper-dark:#E5DBC6;
+    --ink:#232520;
+    --ink-soft:#6B6558;
+    --stamp:#B23A2E;
+    --stamp-dark:#7C271E;
+    --gold:#B8862E;
+    --gold-bg:#F4E7C8;
+    --line:#C9BEA3;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 20px 60px;}
+
+  .cover{
+    background:var(--ink);
+    color:var(--paper);
+    border-radius:10px;
+    padding:26px 28px;
+    margin-bottom:22px;
+    position:relative;
+    overflow:hidden;
+  }
+  .cover::after{
+    content:"";
+    position:absolute;
+    right:-40px;top:-40px;
+    width:140px;height:140px;
+    border:2px solid rgba(239,231,216,0.15);
+    border-radius:50%;
+  }
+  .cover h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:30px;
+    margin:0 0 4px;
+    letter-spacing:0.2px;
+  }
+  .cover p{
+    margin:0;
+    font-size:13px;
+    color:rgba(239,231,216,0.65);
+    font-family:'IBM Plex Mono',monospace;
+  }
+
+  .toolbar{
+    display:flex;
+    gap:10px;
+    margin-bottom:16px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  .search-box{
+    flex:1;
+    min-width:200px;
+    position:relative;
+  }
+  .search-box input{
+    width:100%;
+    padding:11px 14px 11px 36px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:#fff;
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    color:var(--ink);
+  }
+  .search-box input:focus{outline:2px solid var(--stamp);outline-offset:-1px;}
+  .search-box svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);opacity:0.5;}
+
+  .add-btn{
+    background:var(--stamp);
+    color:var(--paper);
+    border:none;
+    border-radius:8px;
+    padding:11px 18px;
+    font-family:'Inter',sans-serif;
+    font-weight:500;
+    font-size:14px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .add-btn:hover{background:var(--stamp-dark);}
+
+  .chips{
+    display:flex;
+    gap:8px;
+    margin-bottom:22px;
+    flex-wrap:wrap;
+  }
+  .chip{
+    padding:7px 14px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:transparent;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    cursor:pointer;
+    text-transform:lowercase;
+  }
+  .chip.active{
+    background:var(--ink);
+    border-color:var(--ink);
+    color:var(--paper);
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
+    gap:16px;
+  }
+
+  .card{
+    background:var(--paper-dark);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px;
+    position:relative;
+    transition:border-color 0.15s ease;
+  }
+  .card.in-cart{
+    border-color:var(--stamp);
+  }
+  .card-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:10px;
+  }
+  .card .badge{
+    display:inline-block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    text-transform:lowercase;
+    color:var(--ink-soft);
+    background:rgba(35,37,32,0.06);
+    padding:3px 8px;
+    border-radius:4px;
+  }
+  .card h3{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:17px;
+    margin:0 0 4px;
+    line-height:1.25;
+  }
+  .card .stock{
+    font-size:12px;
+    color:var(--ink-soft);
+    margin:0 0 12px;
+  }
+  .card .price-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+  }
+  .price-tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:500;
+    font-size:16px;
+    color:var(--gold);
+    background:var(--gold-bg);
+    padding:4px 9px;
+    border-radius:6px;
+  }
+  .del-btn{
+    border:none;
+    background:none;
+    color:var(--ink-soft);
+    font-size:14px;
+    line-height:1;
+    cursor:pointer;
+    padding:0;
+    opacity:0.5;
+  }
+  .del-btn:hover{opacity:1;color:var(--stamp);}
+
+  .qty-stepper{
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .qty-stepper button{
+    width:26px;
+    height:26px;
+    border-radius:6px;
+    border:1px solid var(--line);
+    background:#fff;
+    font-size:15px;
+    line-height:1;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:var(--ink);
+  }
+  .qty-stepper button:hover{background:var(--paper);}
+  .qty-stepper button:disabled{opacity:0.35;cursor:not-allowed;}
+  .qty-stepper .qty-value{
+    min-width:16px;
+    text-align:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+  }
+
+  .empty{
+    text-align:center;
+    padding:60px 20px;
+    color:var(--ink-soft);
+  }
+  .empty p{font-family:'Fraunces',serif;font-size:18px;margin:0 0 6px;color:var(--ink);}
+  .empty span{font-size:13px;}
+
+  .overlay{
+    position:fixed;inset:0;
+    background:rgba(35,37,32,0.55);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    z-index:10;
+  }
+  .overlay.show{display:flex;}
+  .modal{
+    background:var(--paper);
+    border-radius:12px;
+    padding:24px;
+    width:100%;
+    max-width:380px;
+  }
+  .modal h2{
+    font-family:'Fraunces',serif;
+    font-size:20px;
+    margin:0 0 16px;
+    font-weight:600;
+  }
+  .field{margin-bottom:12px;}
+  .field label{
+    display:block;
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-bottom:5px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .field input{
+    width:100%;
+    padding:9px 11px;
+    border-radius:7px;
+    border:1px solid var(--line);
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    background:#fff;
+    color:var(--ink);
+  }
+  .field input:focus{outline:2px solid var(--stamp);outline-offset:-1px;}
+  .modal-actions{
+    display:flex;
+    gap:8px;
+    margin-top:18px;
+  }
+  .modal-actions button{
+    flex:1;
+    padding:10px;
+    border-radius:8px;
+    font-family:'Inter',sans-serif;
+    font-weight:500;
+    font-size:14px;
+    cursor:pointer;
+    border:1px solid var(--line);
+    background:transparent;
+    color:var(--ink);
+  }
+  .modal-actions .save{background:var(--stamp);color:var(--paper);border-color:var(--stamp);}
+  .modal-actions .save:hover{background:var(--stamp-dark);}
+
+  #status{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    text-align:center;
+    margin-top:24px;
+    opacity:0.7;
+  }
+
+  .cart-bar{
+    position:fixed;
+    left:50%;
+    bottom:20px;
+    transform:translate(-50%, 130%);
+    transition:transform 0.2s ease;
+    background:var(--ink);
+    color:var(--paper);
+    border-radius:12px;
+    padding:12px 12px 12px 20px;
+    display:flex;
+    align-items:center;
+    gap:18px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.28);
+    z-index:8;
+    max-width:calc(100% - 40px);
+  }
+  .cart-bar.show{transform:translate(-50%, 0);}
+  .cart-info{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+    font-family:'IBM Plex Mono',monospace;
+    white-space:nowrap;
+  }
+  .cart-info .cart-count{font-size:11px;opacity:0.65;}
+  .cart-info .cart-total{font-size:18px;font-weight:500;color:var(--gold);}
+  .checkout-btn{
+    background:var(--stamp);
+    color:var(--paper);
+    border:none;
+    border-radius:8px;
+    padding:11px 18px;
+    font-family:'Inter',sans-serif;
+    font-weight:500;
+    font-size:14px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .checkout-btn:hover{background:var(--stamp-dark);}
+
+  .checkout-items{
+    max-height:180px;
+    overflow-y:auto;
+    margin-bottom:8px;
+  }
+  .checkout-item{
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    font-size:13px;
+    padding:7px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .checkout-item span:first-child{color:var(--ink-soft);}
+  .checkout-total{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    font-family:'Fraunces',serif;
+    font-size:16px;
+    font-weight:600;
+    padding:10px 0 4px;
+  }
+  .checkout-total strong{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--gold);
+    font-size:19px;
+  }
+  .pay-methods{
+    display:flex;
+    gap:8px;
+  }
+  .pay-chip{
+    flex:1;
+    padding:10px 6px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:transparent;
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    cursor:pointer;
+    color:var(--ink);
+  }
+  .pay-chip.active{
+    background:var(--ink);
+    border-color:var(--ink);
+    color:var(--paper);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="cover">
+    <h1>Tienda de la Confianza</h1>
+    <p id="count-label">cargando...</p>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-box">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="search" type="text" placeholder="Buscar producto...">
+    </div>
+    <button class="add-btn" id="open-modal">+ Nuevo producto</button>
+  </div>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none;">
+    <p>Aún no hay productos</p>
+    <span>Agrega el primero con "Nuevo producto".</span>
+  </div>
+
+  <div id="status"></div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2>Nuevo producto</h2>
+    <div class="field">
+      <label>Nombre</label>
+      <input id="f-name" type="text" placeholder="Ej. Café molido 500g">
+    </div>
+    <div class="field">
+      <label>Categoría</label>
+      <input id="f-category" type="text" placeholder="Ej. Abarrotes">
+    </div>
+    <div class="field">
+      <label>Precio</label>
+      <input id="f-price" type="number" min="0" step="0.01" placeholder="0.00">
+    </div>
+    <div class="field">
+      <label>Stock (opcional)</label>
+      <input id="f-stock" type="number" min="0" step="1" placeholder="0">
+    </div>
+    <div class="modal-actions">
+      <button id="cancel-btn">Cancelar</button>
+      <button class="save" id="save-btn">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="cart-bar" id="cart-bar">
+  <div class="cart-info">
+    <span class="cart-count" id="cart-count">0 productos</span>
+    <span class="cart-total" id="cart-total">$0</span>
+  </div>
+  <button class="checkout-btn" id="checkout-btn">Cobrar</button>
+</div>
+
+<div class="overlay" id="checkout-overlay">
+  <div class="modal">
+    <h2>Registrar venta</h2>
+    <div class="checkout-items" id="checkout-items"></div>
+    <div class="checkout-total">
+      <span>Total</span>
+      <strong id="checkout-total-amt">$0</strong>
+    </div>
+    <div class="field">
+      <label>Método de pago</label>
+      <div class="pay-methods">
+        <button type="button" class="pay-chip" data-method="efectivo">Efectivo</button>
+        <button type="button" class="pay-chip" data-method="transferencia">Transferencia</button>
+        <button type="button" class="pay-chip" data-method="fiado">Fiado</button>
+      </div>
+    </div>
+    <div class="field" id="customer-field" style="display:none;">
+      <label>Cliente (fiado)</label>
+      <input id="f-customer" type="text" placeholder="Nombre del cliente">
+    </div>
+    <div class="modal-actions">
+      <button id="checkout-cancel">Cancelar</button>
+      <button class="save" id="checkout-confirm">Confirmar venta</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Rutas relativas: funcionan tanto en local como una vez publicada la app
+const API_URL = '/api/products';
+const SALES_URL = '/api/sales';
+
+let products = [];
+let activeCategory = 'todos';
+let searchTerm = '';
+let cart = {}; // productId -> cantidad
+let selectedMethod = null;
+
+const grid = document.getElementById('grid');
+const empty = document.getElementById('empty');
+const chipsEl = document.getElementById('chips');
+const countLabel = document.getElementById('count-label');
+const statusEl = document.getElementById('status');
+const overlay = document.getElementById('overlay');
+
+function fmtPrice(n){
+  return '$' + Number(n).toLocaleString('es-CO', {minimumFractionDigits: 0, maximumFractionDigits: 2});
+}
+
+async function loadProducts(silent){
+  if(!silent) statusEl.textContent = 'conectando a la base de datos...';
+  try{
+    const res = await fetch(API_URL);
+    if(!res.ok) throw new Error('bad response');
+    const rows = await res.json();
+    products = rows.map(r => ({
+      id: r.id,
+      name: r.name,
+      category: r.category,
+      price: r.price,
+      stock: r.stock
+    }));
+    if(!silent) statusEl.textContent = '';
+  }catch(e){
+    products = [];
+    statusEl.textContent = 'no se pudo conectar a la API (' + API_URL + '). ¿Está corriendo el backend?';
+  }
+  render();
+}
+
+async function addProduct(payload){
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if(!res.ok) throw new Error('No se pudo guardar');
+  return res.json();
+}
+
+async function deleteProduct(id){
+  const res = await fetch(API_URL + '/' + id, { method: 'DELETE' });
+  if(!res.ok) throw new Error('No se pudo eliminar');
+}
+
+async function registerSale(payload){
+  const res = await fetch(SALES_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if(!res.ok){
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'No se pudo registrar la venta');
+  }
+  return res.json();
+}
+
+function cartItems(){
+  return Object.entries(cart).map(([id, qty]) => {
+    const product = products.find(p => String(p.id) === String(id));
+    return product ? { product, qty } : null;
+  }).filter(Boolean);
+}
+
+function cartTotal(){
+  return cartItems().reduce((sum, { product, qty }) => sum + product.price * qty, 0);
+}
+
+function setQty(id, qty){
+  const product = products.find(p => String(p.id) === String(id));
+  if(!product) return;
+  let next = Math.max(0, qty);
+  if(product.stock !== null && product.stock !== undefined){
+    next = Math.min(next, product.stock);
+  }
+  if(next === 0) delete cart[id];
+  else cart[id] = next;
+  render();
+}
+
+function updateCartBar(){
+  const items = cartItems();
+  const count = items.reduce((sum, { qty }) => sum + qty, 0);
+  const bar = document.getElementById('cart-bar');
+  if(count === 0){
+    bar.classList.remove('show');
+    return;
+  }
+  bar.classList.add('show');
+  document.getElementById('cart-count').textContent = count + (count === 1 ? ' producto' : ' productos');
+  document.getElementById('cart-total').textContent = fmtPrice(cartTotal());
+}
+
+function categories(){
+  const set = new Set(products.map(p => p.category.trim()).filter(Boolean));
+  return ['todos', ...Array.from(set)];
+}
+
+function renderChips(){
+  const cats = categories();
+  chipsEl.innerHTML = cats.map(c => {
+    const active = c === activeCategory ? 'active' : '';
+    return `<button class="chip ${active}" data-cat="${c}">${c}</button>`;
+  }).join('');
+  chipsEl.querySelectorAll('.chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeCategory = btn.dataset.cat;
+      render();
+    });
+  });
+}
+
+function render(){
+  renderChips();
+  const filtered = products.filter(p => {
+    const matchCat = activeCategory === 'todos' || p.category.trim() === activeCategory;
+    const matchSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchCat && matchSearch;
+  });
+
+  countLabel.textContent = products.length + (products.length === 1 ? ' producto' : ' productos') + ' en el catálogo';
+
+  if(filtered.length === 0){
+    grid.style.display = 'none';
+    empty.style.display = 'block';
+    if(products.length > 0){
+      empty.querySelector('p').textContent = 'Sin resultados';
+      empty.querySelector('span').textContent = 'Prueba otra búsqueda o categoría.';
+    } else {
+      empty.querySelector('p').textContent = 'Aún no hay productos';
+      empty.querySelector('span').textContent = 'Agrega el primero con "Nuevo producto".';
+    }
+    return;
+  }
+  grid.style.display = 'grid';
+  empty.style.display = 'none';
+
+  grid.innerHTML = filtered.map(p => {
+    const qty = cart[p.id] || 0;
+    const atMax = p.stock !== null && p.stock !== undefined && qty >= p.stock;
+    const outOfStock = p.stock !== null && p.stock !== undefined && p.stock <= 0;
+    return `
+    <div class="card ${qty > 0 ? 'in-cart' : ''}" data-id="${p.id}">
+      <div class="card-top">
+        <span class="badge">${p.category || 'sin categoría'}</span>
+        <button class="del-btn" data-id="${p.id}" title="Eliminar producto">✕</button>
+      </div>
+      <h3>${p.name}</h3>
+      <p class="stock">${p.stock !== null && p.stock !== '' ? p.stock + ' en stock' : 'stock sin definir'}</p>
+      <div class="price-row">
+        <span class="price-tag">${fmtPrice(p.price)}</span>
+        <div class="qty-stepper" data-id="${p.id}">
+          <button class="qty-minus" data-id="${p.id}" ${qty === 0 ? 'disabled' : ''}>−</button>
+          <span class="qty-value">${qty}</span>
+          <button class="qty-plus" data-id="${p.id}" ${atMax || outOfStock ? 'disabled' : ''}>+</button>
+        </div>
+      </div>
+    </div>
+  `;
+  }).join('');
+
+  grid.querySelectorAll('.del-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.id;
+      try{
+        await deleteProduct(id);
+        products = products.filter(p => String(p.id) !== String(id));
+        delete cart[id];
+        render();
+      }catch(e){
+        statusEl.textContent = 'no se pudo eliminar el producto';
+      }
+    });
+  });
+
+  grid.querySelectorAll('.qty-plus').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      setQty(id, (cart[id] || 0) + 1);
+    });
+  });
+  grid.querySelectorAll('.qty-minus').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      setQty(id, (cart[id] || 0) - 1);
+    });
+  });
+
+  updateCartBar();
+}
+
+document.getElementById('search').addEventListener('input', (e) => {
+  searchTerm = e.target.value;
+  render();
+});
+
+document.getElementById('open-modal').addEventListener('click', () => {
+  overlay.classList.add('show');
+  document.getElementById('f-name').focus();
+});
+document.getElementById('cancel-btn').addEventListener('click', closeModal);
+overlay.addEventListener('click', (e) => { if(e.target === overlay) closeModal(); });
+
+function closeModal(){
+  overlay.classList.remove('show');
+  ['f-name','f-category','f-price','f-stock'].forEach(id => document.getElementById(id).value = '');
+}
+
+document.getElementById('save-btn').addEventListener('click', async () => {
+  const name = document.getElementById('f-name').value.trim();
+  const category = document.getElementById('f-category').value.trim();
+  const price = document.getElementById('f-price').value;
+  const stock = document.getElementById('f-stock').value;
+
+  if(!name || !price){
+    alert('Ingresa al menos nombre y precio.');
+    return;
+  }
+
+  try{
+    const created = await addProduct({
+      name,
+      category: category || 'General',
+      price: parseFloat(price),
+      stock: stock === '' ? null : parseInt(stock)
+    });
+    products.unshift(created);
+    closeModal();
+    activeCategory = 'todos';
+    render();
+  }catch(e){
+    statusEl.textContent = 'no se pudo guardar el producto';
+  }
+});
+
+const checkoutOverlay = document.getElementById('checkout-overlay');
+
+function openCheckout(){
+  const items = cartItems();
+  if(items.length === 0) return;
+
+  document.getElementById('checkout-items').innerHTML = items.map(({ product, qty }) => `
+    <div class="checkout-item">
+      <span>${qty} × ${product.name}</span>
+      <span>${fmtPrice(product.price * qty)}</span>
+    </div>
+  `).join('');
+  document.getElementById('checkout-total-amt').textContent = fmtPrice(cartTotal());
+
+  selectedMethod = null;
+  document.querySelectorAll('.pay-chip').forEach(b => b.classList.remove('active'));
+  document.getElementById('customer-field').style.display = 'none';
+  document.getElementById('f-customer').value = '';
+
+  checkoutOverlay.classList.add('show');
+}
+
+function closeCheckout(){
+  checkoutOverlay.classList.remove('show');
+}
+
+document.getElementById('checkout-btn').addEventListener('click', openCheckout);
+document.getElementById('checkout-cancel').addEventListener('click', closeCheckout);
+checkoutOverlay.addEventListener('click', (e) => { if(e.target === checkoutOverlay) closeCheckout(); });
+
+document.querySelectorAll('.pay-chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    selectedMethod = btn.dataset.method;
+    document.querySelectorAll('.pay-chip').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('customer-field').style.display = selectedMethod === 'fiado' ? 'block' : 'none';
+  });
+});
+
+document.getElementById('checkout-confirm').addEventListener('click', async () => {
+  if(!selectedMethod){
+    alert('Selecciona un método de pago.');
+    return;
+  }
+  const customerName = document.getElementById('f-customer').value.trim();
+  if(selectedMethod === 'fiado' && !customerName){
+    alert('Ingresa el nombre del cliente para fiado.');
+    return;
+  }
+
+  const items = cartItems().map(({ product, qty }) => ({ productId: product.id, qty }));
+
+  try{
+    const sale = await registerSale({
+      items,
+      paymentMethod: selectedMethod,
+      customerName: selectedMethod === 'fiado' ? customerName : null
+    });
+    cart = {};
+    closeCheckout();
+    await loadProducts(true);
+    statusEl.textContent = `venta registrada: ${fmtPrice(sale.total)} (${sale.paymentMethod})`;
+  }catch(e){
+    alert(e.message);
+  }
+});
+
+loadProducts();
+</script>
+</body>
+</html>
