@@ -49,6 +49,28 @@ async function init() {
       paid_at TIMESTAMPTZ
     )
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS payments (
+      id SERIAL PRIMARY KEY,
+      customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+      amount DOUBLE PRECISION NOT NULL,
+      note TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `);
+  // Migra pedidos que ya se habían marcado como pagados (modelo anterior)
+  // a un abono equivalente, para no perder ese historial.
+  await pool.query(`
+    INSERT INTO payments (customer_id, amount, note, created_at)
+    SELECT o.customer_id, SUM(o.total), 'Saldo inicial migrado', now()
+    FROM orders o
+    WHERE o.status = 'pagado'
+      AND NOT EXISTS (
+        SELECT 1 FROM payments p
+        WHERE p.customer_id = o.customer_id AND p.note = 'Saldo inicial migrado'
+      )
+    GROUP BY o.customer_id
+  `);
 }
 
 module.exports = { pool, init };

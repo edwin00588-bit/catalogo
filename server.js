@@ -186,14 +186,26 @@ app.post('/api/customer-login', async (req, res, next) => {
   }
 });
 
+async function getCustomerBalance(client, customerId) {
+  const { rows } = await client.query(
+    `SELECT
+      COALESCE((SELECT SUM(total) FROM orders WHERE customer_id = $1), 0) AS purchased,
+      COALESCE((SELECT SUM(amount) FROM payments WHERE customer_id = $1), 0) AS paid`,
+    [customerId]
+  );
+  const purchased = Number(rows[0].purchased);
+  const paid = Number(rows[0].paid);
+  return { purchased, paid, balance: purchased - paid };
+}
+
 app.get('/api/me', requireCustomer, async (req, res, next) => {
   try {
     const { rows } = await pool.query(
-      "SELECT * FROM orders WHERE customer_id = $1 AND status = 'pendiente' ORDER BY id DESC",
+      'SELECT * FROM orders WHERE customer_id = $1 ORDER BY id DESC',
       [req.customer.id]
     );
-    const pendingTotal = rows.reduce((sum, o) => sum + o.total, 0);
-    res.json({ id: req.customer.id, name: req.customer.name, pendingTotal, orders: rows });
+    const { balance } = await getCustomerBalance(pool, req.customer.id);
+    res.json({ id: req.customer.id, name: req.customer.name, pendingTotal: balance, orders: rows });
   } catch (err) {
     next(err);
   }
@@ -243,14 +255,14 @@ app.post('/api/orders', requireCustomer, async (req, res, next) => {
       [req.customer.id, JSON.stringify(orderItems), total]
     );
 
-    const { rows: pending } = await client.query(
-      "SELECT * FROM orders WHERE customer_id = $1 AND status = 'pendiente' ORDER BY id DESC",
+    const { rows: allOrders } = await client.query(
+      'SELECT * FROM orders WHERE customer_id = $1 ORDER BY id DESC',
       [req.customer.id]
     );
-    const pendingTotal = pending.reduce((sum, o) => sum + o.total, 0);
+    const { balance } = await getCustomerBalance(client, req.customer.id);
 
     await client.query('COMMIT');
-    res.status(201).json({ pendingTotal, orders: pending });
+    res.status(201).json({ pendingTotal: balance, orders: allOrders });
   } catch (err) {
     await client.query('ROLLBACK');
     next(err);
@@ -263,10 +275,12 @@ app.get('/api/customers', requireAuth, async (req, res, next) => {
   try {
     const { rows } = await pool.query(`
       SELECT c.id, c.name, c.username, c.created_at,
-        COALESCE(SUM(o.total) FILTER (WHERE o.status = 'pendiente'), 0) AS pending_total
+        COALESCE(o.total, 0) AS total_purchased,
+        COALESCE(p.total, 0) AS total_paid,
+        COALESCE(o.total, 0) - COALESCE(p.total, 0) AS pending_total
       FROM customers c
-      LEFT JOIN orders o ON o.customer_id = c.id
-      GROUP BY c.id
+      LEFT JOIN (SELECT customer_id, SUM(total) AS total FROM orders GROUP BY customer_id) o ON o.customer_id = c.id
+      LEFT JOIN (SELECT customer_id, SUM(amount) AS total FROM payments GROUP BY customer_id) p ON p.customer_id = c.id
       ORDER BY c.name
     `);
     res.json(rows);
@@ -293,7 +307,7 @@ app.post('/api/customers', requireAuth, async (req, res, next) => {
       'INSERT INTO customers (name, username, password_hash) VALUES ($1, $2, $3) RETURNING id, name, username, created_at',
       [name.trim(), username.trim(), passwordHash]
     );
-    res.status(201).json({ ...rows[0], pending_total: 0 });
+    res.status(201).json({ ...rows[0], total_purchased: 0, total_paid: 0, pending_total: 0 });
   } catch (err) {
     if (err.code === '23505') {
       return res.status(400).json({ error: 'Ese usuario ya existe.' });
@@ -315,14 +329,41 @@ app.delete('/api/customers/:id', requireAuth, async (req, res, next) => {
   }
 });
 
-app.post('/api/customers/:id/settle', requireAuth, async (req, res, next) => {
+app.post('/api/customers/:id/payments', requireAuth, async (req, res, next) => {
   try {
     const id = Number(req.params.id);
+    const { amount, note } = req.body;
+    const parsedAmount = Number(amount);
+
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      return res.status(400).json({ error: 'El abono debe ser un valor mayor a cero.' });
+    }
+
+    const { rows: customerRows } = await pool.query('SELECT id FROM customers WHERE id = $1', [id]);
+    if (customerRows.length === 0) {
+      return res.status(404).json({ error: 'Cliente no encontrado.' });
+    }
+
     await pool.query(
-      "UPDATE orders SET status = 'pagado', paid_at = now() WHERE customer_id = $1 AND status = 'pendiente'",
+      'INSERT INTO payments (customer_id, amount, note) VALUES ($1, $2, $3)',
+      [id, parsedAmount, typeof note === 'string' && note.trim() ? note.trim() : null]
+    );
+
+    const balance = await getCustomerBalance(pool, id);
+    res.status(201).json(balance);
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/api/customers/:id/payments', requireAuth, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const { rows } = await pool.query(
+      'SELECT * FROM payments WHERE customer_id = $1 ORDER BY id DESC',
       [id]
     );
-    res.status(204).end();
+    res.json(rows);
   } catch (err) {
     next(err);
   }
@@ -344,13 +385,19 @@ app.get('/api/orders', requireAuth, async (req, res, next) => {
 
 app.get('/api/stats', requireAuth, async (req, res, next) => {
   try {
-    const { rows: debtRows } = await pool.query(
-      "SELECT COALESCE(SUM(total), 0) AS total FROM orders WHERE status = 'pendiente'"
-    );
+    const { rows: debtRows } = await pool.query(`
+      SELECT COALESCE(SUM(GREATEST(balance, 0)), 0) AS total FROM (
+        SELECT
+          COALESCE(o.total, 0) - COALESCE(p.total, 0) AS balance
+        FROM customers c
+        LEFT JOIN (SELECT customer_id, SUM(total) AS total FROM orders GROUP BY customer_id) o ON o.customer_id = c.id
+        LEFT JOIN (SELECT customer_id, SUM(amount) AS total FROM payments GROUP BY customer_id) p ON p.customer_id = c.id
+      ) balances
+    `);
     const { rows: profitRows } = await pool.query(`
       SELECT
         COALESCE((SELECT SUM(total) FROM sales WHERE payment_method IN ('efectivo', 'transferencia')), 0)
-        + COALESCE((SELECT SUM(total) FROM orders WHERE status = 'pagado'), 0) AS total
+        + COALESCE((SELECT SUM(amount) FROM payments), 0) AS total
     `);
     res.json({
       totalDebt: Number(debtRows[0].total),

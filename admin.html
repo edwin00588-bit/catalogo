@@ -450,60 +450,6 @@
     color:var(--paper);
   }
 
-  .customer-card{
-    background:var(--paper-dark);
-    border:1px solid var(--line);
-    border-radius:10px;
-    padding:16px;
-    margin-bottom:12px;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    gap:12px;
-    flex-wrap:wrap;
-  }
-  .customer-card h3{
-    font-family:'Fraunces',serif;
-    font-weight:600;
-    font-size:16px;
-    margin:0 0 4px;
-  }
-  .customer-card .cust-username{
-    font-family:'IBM Plex Mono',monospace;
-    font-size:12px;
-    color:var(--ink-soft);
-  }
-  .customer-card .cust-pending{
-    font-family:'IBM Plex Mono',monospace;
-    font-weight:500;
-    font-size:16px;
-    color:var(--gold);
-    background:var(--gold-bg);
-    padding:4px 9px;
-    border-radius:6px;
-  }
-  .customer-card .cust-actions{
-    display:flex;
-    gap:8px;
-    align-items:center;
-  }
-  .cust-actions button{
-    border:1px solid var(--line);
-    background:#fff;
-    border-radius:7px;
-    padding:7px 12px;
-    font-family:'Inter',sans-serif;
-    font-size:13px;
-    cursor:pointer;
-    color:var(--ink);
-  }
-  .cust-actions button:hover{background:var(--paper);}
-  .cust-actions .settle-btn{background:var(--stamp);color:var(--paper);border-color:var(--stamp);}
-  .cust-actions .settle-btn:hover{background:var(--stamp-dark);}
-  .cust-actions .settle-btn:disabled{opacity:0.35;cursor:not-allowed;background:var(--stamp);}
-  .cust-actions .del-cust-btn{color:var(--ink-soft);font-size:16px;padding:6px 9px;}
-  .cust-actions .del-cust-btn:hover{color:var(--stamp);}
-
   .section-title{
     font-family:'Fraunces',serif;
     font-size:18px;
@@ -542,16 +488,43 @@
     color:var(--gold);
     white-space:nowrap;
   }
-  .status-tag{
-    display:inline-block;
+
+  .cell-name{font-weight:500;}
+  .cell-username{
+    display:block;
     font-family:'IBM Plex Mono',monospace;
     font-size:11px;
-    padding:3px 8px;
-    border-radius:4px;
-    text-transform:lowercase;
+    color:var(--ink-soft);
+    font-weight:400;
   }
-  .status-tag.pendiente{background:var(--gold-bg);color:var(--stamp);}
-  .status-tag.pagado{background:var(--ink);color:#fff;}
+  .cell-paid{font-family:'IBM Plex Mono',monospace;color:var(--ink-soft);white-space:nowrap;}
+  .cell-balance{font-family:'IBM Plex Mono',monospace;font-weight:500;white-space:nowrap;}
+  .cell-balance.has-debt{color:var(--stamp);}
+  .table-actions{display:flex;gap:8px;}
+  .table-actions button{
+    border:1px solid var(--line);
+    background:#fff;
+    border-radius:7px;
+    padding:6px 11px;
+    font-family:'Inter',sans-serif;
+    font-size:12px;
+    cursor:pointer;
+    color:var(--ink);
+    white-space:nowrap;
+  }
+  .table-actions button:hover{background:var(--paper-dark);}
+  .table-actions .abonar-btn{background:var(--stamp);color:#fff;border-color:var(--stamp);}
+  .table-actions .abonar-btn:hover{background:var(--stamp-dark);}
+  .table-actions .abonar-btn:disabled{opacity:0.35;cursor:not-allowed;background:var(--stamp);}
+  .table-actions .del-cust-btn{color:var(--ink-soft);font-size:14px;padding:6px 9px;}
+  .table-actions .del-cust-btn:hover{color:var(--stamp);}
+
+  .payment-customer{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    color:var(--ink-soft);
+    margin:-8px 0 16px;
+  }
 </style>
 </head>
 <body>
@@ -601,13 +574,26 @@
       <div style="flex:1;"></div>
       <button class="add-btn" id="open-customer-modal">+ Nuevo cliente</button>
     </div>
-    <div id="customer-list"></div>
+    <div class="table-wrap">
+      <table class="detail-table" id="customers-table">
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Comprado</th>
+            <th>Abonado</th>
+            <th>Fiado (saldo)</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="customers-tbody"></tbody>
+      </table>
+    </div>
     <div class="empty" id="customer-empty" style="display:none;">
       <p>Aún no hay clientes</p>
       <span>Crea uno con "Nuevo cliente" para darle acceso a la tienda.</span>
     </div>
 
-    <h2 class="section-title">Detallado por cliente</h2>
+    <h2 class="section-title">Detallado de pedidos</h2>
     <div class="table-wrap">
       <table class="detail-table" id="orders-table">
         <thead>
@@ -616,7 +602,6 @@
             <th>Fecha</th>
             <th>Productos</th>
             <th>Total</th>
-            <th>Estado</th>
           </tr>
         </thead>
         <tbody id="orders-tbody"></tbody>
@@ -649,6 +634,25 @@
     <div class="modal-actions">
       <button id="customer-cancel">Cancelar</button>
       <button class="save" id="customer-save">Crear cliente</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="payment-overlay">
+  <div class="modal">
+    <h2>Registrar abono</h2>
+    <p class="payment-customer" id="payment-customer-name"></p>
+    <div class="field">
+      <label>Monto del abono</label>
+      <input id="f-payment-amount" type="number" min="0" step="0.01">
+    </div>
+    <div class="field">
+      <label>Nota (opcional)</label>
+      <input id="f-payment-note" type="text" placeholder="Ej. pago en efectivo">
+    </div>
+    <div class="modal-actions">
+      <button id="payment-cancel">Cancelar</button>
+      <button class="save" id="payment-save">Registrar abono</button>
     </div>
   </div>
 </div>
@@ -1078,11 +1082,10 @@ async function loadOrders(){
 
     tbody.innerHTML = orders.map(o => `
       <tr>
-        <td>${o.customer_name}<br><span class="cust-username">${o.customer_username}</span></td>
+        <td><span class="cell-name">${o.customer_name}</span><span class="cell-username">${o.customer_username}</span></td>
         <td>${new Date(o.created_at).toLocaleString('es-CO')}</td>
         <td>${o.items.map(it => `${it.qty}x ${it.name}`).join(', ')}</td>
         <td class="cell-total">${fmtPrice(o.total)}</td>
-        <td><span class="status-tag ${o.status}">${o.status}</span></td>
       </tr>
     `).join('');
   }catch(e){
@@ -1101,59 +1104,109 @@ async function loadCustomers(){
   }
 }
 
+let customersCache = [];
+
 function renderCustomers(customers){
-  const list = document.getElementById('customer-list');
+  customersCache = customers;
+  const table = document.getElementById('customers-table');
+  const tbody = document.getElementById('customers-tbody');
   const empty = document.getElementById('customer-empty');
 
   if(customers.length === 0){
-    list.innerHTML = '';
+    tbody.innerHTML = '';
+    table.style.display = 'none';
     empty.style.display = 'block';
     return;
   }
+  table.style.display = 'table';
   empty.style.display = 'none';
 
-  list.innerHTML = customers.map(c => `
-    <div class="customer-card" data-id="${c.id}">
-      <div>
-        <h3>${c.name}</h3>
-        <span class="cust-username">usuario: ${c.username}</span>
-      </div>
-      <div class="cust-actions">
-        <span class="cust-pending">${fmtPrice(c.pending_total)}</span>
-        <button class="settle-btn" data-id="${c.id}" ${Number(c.pending_total) === 0 ? 'disabled' : ''}>Marcar pagado</button>
-        <button class="del-cust-btn" data-id="${c.id}" title="Eliminar cliente">✕</button>
-      </div>
-    </div>
-  `).join('');
+  tbody.innerHTML = customers.map(c => {
+    const balance = Number(c.pending_total);
+    return `
+    <tr data-id="${c.id}">
+      <td><span class="cell-name">${c.name}</span><span class="cell-username">${c.username}</span></td>
+      <td class="cell-paid">${fmtPrice(c.total_purchased)}</td>
+      <td class="cell-paid">${fmtPrice(c.total_paid)}</td>
+      <td class="cell-balance ${balance > 0 ? 'has-debt' : ''}">${fmtPrice(balance)}</td>
+      <td>
+        <div class="table-actions">
+          <button class="abonar-btn" data-id="${c.id}" ${balance <= 0 ? 'disabled' : ''}>Abonar</button>
+          <button class="del-cust-btn" data-id="${c.id}" title="Eliminar cliente">✕</button>
+        </div>
+      </td>
+    </tr>
+  `;
+  }).join('');
 
-  list.querySelectorAll('.settle-btn').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      if(!confirm('¿Confirmas que este cliente ya pagó su cuenta pendiente?')) return;
-      try{
-        const res = await fetch(`${CUSTOMERS_URL}/${btn.dataset.id}/settle`, { method: 'POST' });
-        if(!res.ok) throw new Error('No se pudo liquidar');
-        loadCustomers();
-        loadOrders();
-        loadStats();
-      }catch(e){
-        statusEl.textContent = 'no se pudo marcar como pagado';
-      }
-    });
+  tbody.querySelectorAll('.abonar-btn').forEach(btn => {
+    btn.addEventListener('click', () => openPaymentModal(btn.dataset.id));
   });
 
-  list.querySelectorAll('.del-cust-btn').forEach(btn => {
+  tbody.querySelectorAll('.del-cust-btn').forEach(btn => {
     btn.addEventListener('click', async () => {
-      if(!confirm('¿Eliminar este cliente? También se borra su historial de pedidos.')) return;
+      if(!confirm('¿Eliminar este cliente? También se borra su historial de pedidos y abonos.')) return;
       try{
         const res = await fetch(`${CUSTOMERS_URL}/${btn.dataset.id}`, { method: 'DELETE' });
         if(!res.ok) throw new Error('No se pudo eliminar');
         loadCustomers();
+        loadOrders();
+        loadStats();
       }catch(e){
         statusEl.textContent = 'no se pudo eliminar el cliente';
       }
     });
   });
 }
+
+const paymentOverlay = document.getElementById('payment-overlay');
+let paymentCustomerId = null;
+
+function openPaymentModal(customerId){
+  const customer = customersCache.find(c => String(c.id) === String(customerId));
+  if(!customer) return;
+  paymentCustomerId = customerId;
+  document.getElementById('payment-customer-name').textContent =
+    `${customer.name} · debe ${fmtPrice(customer.pending_total)}`;
+  document.getElementById('f-payment-amount').value = customer.pending_total;
+  document.getElementById('f-payment-note').value = '';
+  paymentOverlay.classList.add('show');
+}
+
+function closePaymentModal(){
+  paymentOverlay.classList.remove('show');
+  paymentCustomerId = null;
+}
+
+document.getElementById('payment-cancel').addEventListener('click', closePaymentModal);
+paymentOverlay.addEventListener('click', (e) => { if(e.target === paymentOverlay) closePaymentModal(); });
+
+document.getElementById('payment-save').addEventListener('click', async () => {
+  const amount = document.getElementById('f-payment-amount').value;
+  const note = document.getElementById('f-payment-note').value;
+
+  if(!amount || Number(amount) <= 0){
+    alert('Ingresa un monto de abono mayor a cero.');
+    return;
+  }
+
+  try{
+    const res = await fetch(`${CUSTOMERS_URL}/${paymentCustomerId}/payments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount: Number(amount), note })
+    });
+    if(!res.ok){
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'No se pudo registrar el abono');
+    }
+    closePaymentModal();
+    loadCustomers();
+    loadStats();
+  }catch(e){
+    alert(e.message);
+  }
+});
 
 const customerOverlay = document.getElementById('customer-overlay');
 
