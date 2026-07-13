@@ -7,15 +7,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root{
-    --paper:#EFE7D8;
-    --paper-dark:#E5DBC6;
-    --ink:#232520;
-    --ink-soft:#6B6558;
-    --stamp:#B23A2E;
-    --stamp-dark:#7C271E;
-    --gold:#B8862E;
-    --gold-bg:#F4E7C8;
-    --line:#C9BEA3;
+    --paper:#FFFFFF;
+    --paper-dark:#F2F2F2;
+    --ink:#0A0A0A;
+    --ink-soft:#5C5C5C;
+    --stamp:#D0201F;
+    --stamp-dark:#921616;
+    --gold:#D0201F;
+    --gold-bg:#FBE6E6;
+    --line:#DDDDDD;
   }
   *{box-sizing:border-box;}
   body{margin:0;background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;}
@@ -50,6 +50,51 @@
     font-size:13px;
     color:rgba(239,231,216,0.65);
     font-family:'IBM Plex Mono',monospace;
+  }
+
+  .cover-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:16px;
+    position:relative;
+    z-index:1;
+  }
+  .stat-profit{
+    text-align:right;
+    white-space:nowrap;
+  }
+  .stat-profit .stat-label{
+    display:block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:rgba(239,231,216,0.65);
+    margin-bottom:2px;
+  }
+  .stat-profit .stat-value{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:20px;
+    font-weight:500;
+    color:#fff;
+  }
+  .stat-debt{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-top:18px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    color:rgba(239,231,216,0.85);
+    position:relative;
+    z-index:1;
+  }
+  .stat-debt .stat-icon{
+    font-size:16px;
+  }
+  .stat-debt strong{
+    color:#FF6B6B;
+    font-weight:500;
+    font-size:15px;
   }
 
   .toolbar{
@@ -458,13 +503,74 @@
   .cust-actions .settle-btn:disabled{opacity:0.35;cursor:not-allowed;background:var(--stamp);}
   .cust-actions .del-cust-btn{color:var(--ink-soft);font-size:16px;padding:6px 9px;}
   .cust-actions .del-cust-btn:hover{color:var(--stamp);}
+
+  .section-title{
+    font-family:'Fraunces',serif;
+    font-size:18px;
+    font-weight:600;
+    margin:32px 0 14px;
+  }
+  .table-wrap{
+    overflow-x:auto;
+    border:1px solid var(--line);
+    border-radius:10px;
+  }
+  .detail-table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:13px;
+  }
+  .detail-table th{
+    text-align:left;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    text-transform:lowercase;
+    color:var(--ink-soft);
+    background:var(--paper-dark);
+    padding:10px 14px;
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;
+  }
+  .detail-table td{
+    padding:10px 14px;
+    border-bottom:1px solid var(--line);
+    vertical-align:top;
+  }
+  .detail-table tr:last-child td{border-bottom:none;}
+  .detail-table .cell-total{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--gold);
+    white-space:nowrap;
+  }
+  .status-tag{
+    display:inline-block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    padding:3px 8px;
+    border-radius:4px;
+    text-transform:lowercase;
+  }
+  .status-tag.pendiente{background:var(--gold-bg);color:var(--stamp);}
+  .status-tag.pagado{background:var(--ink);color:#fff;}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="cover">
-    <h1>Tienda de la Confianza</h1>
-    <p id="count-label">cargando...</p>
+    <div class="cover-top">
+      <div>
+        <h1>Tienda de la Confianza</h1>
+        <p id="count-label">cargando...</p>
+      </div>
+      <div class="stat-profit">
+        <span class="stat-label">Ganancia</span>
+        <span class="stat-value" id="stat-profit">$0</span>
+      </div>
+    </div>
+    <div class="stat-debt">
+      <span class="stat-icon">💰</span>
+      <span>Deuda total: <strong id="stat-debt">$0</strong></span>
+    </div>
   </div>
 
   <div class="nav-tabs">
@@ -499,6 +605,26 @@
     <div class="empty" id="customer-empty" style="display:none;">
       <p>Aún no hay clientes</p>
       <span>Crea uno con "Nuevo cliente" para darle acceso a la tienda.</span>
+    </div>
+
+    <h2 class="section-title">Detallado por cliente</h2>
+    <div class="table-wrap">
+      <table class="detail-table" id="orders-table">
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Fecha</th>
+            <th>Productos</th>
+            <th>Total</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="orders-tbody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="orders-empty" style="display:none;">
+      <p>Aún no hay pedidos</p>
+      <span>Aquí verás el detalle de cada pedido por cliente.</span>
     </div>
   </div>
 
@@ -898,6 +1024,7 @@ document.getElementById('checkout-confirm').addEventListener('click', async () =
     cart = {};
     closeCheckout();
     await loadProducts(true);
+    loadStats();
     statusEl.textContent = `venta registrada: ${fmtPrice(sale.total)} (${sale.paymentMethod})`;
   }catch(e){
     alert(e.message);
@@ -914,7 +1041,53 @@ function switchTab(tab){
   document.getElementById('tab-customers').classList.toggle('active', tab === 'customers');
   document.getElementById('view-catalog').style.display = tab === 'catalog' ? 'block' : 'none';
   document.getElementById('view-customers').style.display = tab === 'customers' ? 'block' : 'none';
-  if(tab === 'customers') loadCustomers();
+  if(tab === 'customers'){
+    loadCustomers();
+    loadOrders();
+  }
+}
+
+async function loadStats(){
+  try{
+    const res = await fetch('/api/stats');
+    if(!res.ok) throw new Error('bad response');
+    const stats = await res.json();
+    document.getElementById('stat-debt').textContent = fmtPrice(stats.totalDebt);
+    document.getElementById('stat-profit').textContent = fmtPrice(stats.totalProfit);
+  }catch(e){
+    // silencioso: no bloquea el resto de la app
+  }
+}
+
+async function loadOrders(){
+  const tbody = document.getElementById('orders-tbody');
+  const table = document.getElementById('orders-table');
+  const empty = document.getElementById('orders-empty');
+  try{
+    const res = await fetch('/api/orders');
+    if(!res.ok) throw new Error('bad response');
+    const orders = await res.json();
+
+    if(orders.length === 0){
+      table.style.display = 'none';
+      empty.style.display = 'block';
+      return;
+    }
+    table.style.display = 'table';
+    empty.style.display = 'none';
+
+    tbody.innerHTML = orders.map(o => `
+      <tr>
+        <td>${o.customer_name}<br><span class="cust-username">${o.customer_username}</span></td>
+        <td>${new Date(o.created_at).toLocaleString('es-CO')}</td>
+        <td>${o.items.map(it => `${it.qty}x ${it.name}`).join(', ')}</td>
+        <td class="cell-total">${fmtPrice(o.total)}</td>
+        <td><span class="status-tag ${o.status}">${o.status}</span></td>
+      </tr>
+    `).join('');
+  }catch(e){
+    statusEl.textContent = 'no se pudo cargar el detallado de pedidos';
+  }
 }
 
 async function loadCustomers(){
@@ -960,6 +1133,8 @@ function renderCustomers(customers){
         const res = await fetch(`${CUSTOMERS_URL}/${btn.dataset.id}/settle`, { method: 'POST' });
         if(!res.ok) throw new Error('No se pudo liquidar');
         loadCustomers();
+        loadOrders();
+        loadStats();
       }catch(e){
         statusEl.textContent = 'no se pudo marcar como pagado';
       }
@@ -1022,6 +1197,7 @@ document.getElementById('customer-save').addEventListener('click', async () => {
 });
 
 loadProducts();
+loadStats();
 </script>
 </body>
 </html>

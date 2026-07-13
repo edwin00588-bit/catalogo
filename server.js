@@ -328,6 +328,39 @@ app.post('/api/customers/:id/settle', requireAuth, async (req, res, next) => {
   }
 });
 
+app.get('/api/orders', requireAuth, async (req, res, next) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT o.*, c.name AS customer_name, c.username AS customer_username
+      FROM orders o
+      JOIN customers c ON c.id = o.customer_id
+      ORDER BY o.created_at DESC
+    `);
+    res.json(rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/api/stats', requireAuth, async (req, res, next) => {
+  try {
+    const { rows: debtRows } = await pool.query(
+      "SELECT COALESCE(SUM(total), 0) AS total FROM orders WHERE status = 'pendiente'"
+    );
+    const { rows: profitRows } = await pool.query(`
+      SELECT
+        COALESCE((SELECT SUM(total) FROM sales WHERE payment_method IN ('efectivo', 'transferencia')), 0)
+        + COALESCE((SELECT SUM(total) FROM orders WHERE status = 'pagado'), 0) AS total
+    `);
+    res.json({
+      totalDebt: Number(debtRows[0].total),
+      totalProfit: Number(profitRows[0].total)
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.use((err, req, res, next) => {
   console.error(err);
   res.status(500).json({ error: 'Error interno del servidor.' });
