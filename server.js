@@ -14,15 +14,23 @@ if (!process.env.AUTH_USER || !process.env.AUTH_PASS) {
   throw new Error('Faltan AUTH_USER / AUTH_PASS. Defínelos en el archivo .env.');
 }
 
-const app = express();
-app.use(cors());
-app.use(basicAuth({
+const requireAuth = basicAuth({
   users: { [process.env.AUTH_USER]: process.env.AUTH_PASS },
   challenge: true,
   realm: 'Tienda de la Confianza'
-}));
+});
+
+const app = express();
+app.use(cors());
 app.use(express.json());
-app.use(express.static(__dirname));
+
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.get('/admin', requireAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, 'admin.html'));
+});
 
 app.get('/api/products', async (req, res, next) => {
   try {
@@ -33,7 +41,7 @@ app.get('/api/products', async (req, res, next) => {
   }
 });
 
-app.post('/api/products', async (req, res, next) => {
+app.post('/api/products', requireAuth, async (req, res, next) => {
   try {
     const { name, category, price, stock } = req.body;
 
@@ -56,7 +64,7 @@ app.post('/api/products', async (req, res, next) => {
   }
 });
 
-app.delete('/api/products/:id', async (req, res, next) => {
+app.delete('/api/products/:id', requireAuth, async (req, res, next) => {
   try {
     const id = Number(req.params.id);
     const { rows } = await pool.query('DELETE FROM products WHERE id = $1 RETURNING id', [id]);
@@ -70,7 +78,7 @@ app.delete('/api/products/:id', async (req, res, next) => {
   }
 });
 
-app.post('/api/sales', async (req, res, next) => {
+app.post('/api/sales', requireAuth, async (req, res, next) => {
   const client = await pool.connect();
   try {
     const { items, paymentMethod, customerName } = req.body;
@@ -130,7 +138,7 @@ app.post('/api/sales', async (req, res, next) => {
   }
 });
 
-app.get('/api/sales', async (req, res, next) => {
+app.get('/api/sales', requireAuth, async (req, res, next) => {
   try {
     const { rows } = await pool.query('SELECT * FROM sales ORDER BY id DESC');
     res.json(rows);
