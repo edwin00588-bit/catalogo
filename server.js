@@ -63,7 +63,7 @@ app.get('/api/products', async (req, res, next) => {
 
 app.post('/api/products', requireAuth, async (req, res, next) => {
   try {
-    const { name, category, price, stock } = req.body;
+    const { name, category, price, stock, imageUrl } = req.body;
 
     if (typeof name !== 'string' || !name.trim()) {
       return res.status(400).json({ error: 'El nombre es obligatorio.' });
@@ -75,10 +75,50 @@ app.post('/api/products', requireAuth, async (req, res, next) => {
     const parsedStock = stock === null || stock === undefined || stock === '' ? null : Number(stock);
 
     const { rows } = await pool.query(
-      'INSERT INTO products (name, category, price, stock) VALUES ($1, $2, $3, $4) RETURNING *',
-      [name.trim(), (typeof category === 'string' && category.trim()) || 'General', parsedPrice, parsedStock]
+      'INSERT INTO products (name, category, price, stock, image_url) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+      [
+        name.trim(),
+        (typeof category === 'string' && category.trim()) || 'General',
+        parsedPrice,
+        parsedStock,
+        typeof imageUrl === 'string' && imageUrl.trim() ? imageUrl.trim() : null
+      ]
     );
     res.status(201).json(rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.put('/api/products/:id', requireAuth, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const { name, category, price, stock, imageUrl } = req.body;
+
+    if (typeof name !== 'string' || !name.trim()) {
+      return res.status(400).json({ error: 'El nombre es obligatorio.' });
+    }
+    const parsedPrice = Number(price);
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+      return res.status(400).json({ error: 'El precio debe ser un número válido.' });
+    }
+    const parsedStock = stock === null || stock === undefined || stock === '' ? null : Number(stock);
+
+    const { rows } = await pool.query(
+      'UPDATE products SET name = $1, category = $2, price = $3, stock = $4, image_url = $5 WHERE id = $6 RETURNING *',
+      [
+        name.trim(),
+        (typeof category === 'string' && category.trim()) || 'General',
+        parsedPrice,
+        parsedStock,
+        typeof imageUrl === 'string' && imageUrl.trim() ? imageUrl.trim() : null,
+        id
+      ]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Producto no encontrado.' });
+    }
+    res.json(rows[0]);
   } catch (err) {
     next(err);
   }

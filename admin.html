@@ -159,11 +159,34 @@
     color:var(--paper);
   }
 
-  .grid{
+  .category-block{
+    margin-bottom:28px;
+  }
+  .category-heading{
+    font-family:'Fraunces',serif;
+    font-size:16px;
+    font-weight:600;
+    margin:0 0 12px;
+    text-transform:lowercase;
+    color:var(--ink-soft);
+    letter-spacing:0.3px;
+  }
+  .category-grid{
     display:grid;
     grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
     gap:16px;
   }
+
+  .card-photo{
+    width:100%;
+    height:120px;
+    object-fit:cover;
+    border-radius:8px;
+    margin-bottom:10px;
+    display:block;
+    background:var(--paper-dark);
+  }
+  .card-top-actions{display:flex;gap:6px;}
 
   .card{
     background:var(--paper-dark);
@@ -230,6 +253,17 @@
     opacity:0.5;
   }
   .del-btn:hover{opacity:1;color:var(--stamp);}
+  .edit-btn{
+    border:none;
+    background:none;
+    color:var(--ink-soft);
+    font-size:13px;
+    line-height:1;
+    cursor:pointer;
+    padding:0;
+    opacity:0.5;
+  }
+  .edit-btn:hover{opacity:1;color:var(--ink);}
 
   .qty-stepper{
     display:flex;
@@ -309,6 +343,41 @@
     color:var(--ink);
   }
   .field input:focus{outline:2px solid var(--stamp);outline-offset:-1px;}
+
+  .photo-picker{display:flex;align-items:center;gap:12px;}
+  .photo-preview{
+    width:56px;height:56px;
+    border-radius:8px;
+    object-fit:cover;
+    border:1px solid var(--line);
+    background:var(--paper-dark);
+  }
+  .photo-preview-empty{
+    width:56px;height:56px;
+    border-radius:8px;
+    border:1px dashed var(--line);
+    background:var(--paper-dark);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:9px;
+    color:var(--ink-soft);
+    text-align:center;
+    flex-shrink:0;
+  }
+  .photo-picker input[type="file"]{
+    font-family:'Inter',sans-serif;
+    font-size:12px;
+    color:var(--ink-soft);
+    flex:1;
+  }
+  .modal-error{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--stamp);
+    margin:4px 0 0;
+  }
   .modal-actions{
     display:flex;
     gap:8px;
@@ -668,7 +737,15 @@
 
 <div class="overlay" id="overlay">
   <div class="modal">
-    <h2>Nuevo producto</h2>
+    <h2 id="product-modal-title">Nuevo producto</h2>
+    <div class="field">
+      <label>Foto (opcional)</label>
+      <div class="photo-picker">
+        <img id="f-photo-preview" class="photo-preview" style="display:none;">
+        <div class="photo-preview-empty" id="photo-preview-empty">sin foto</div>
+        <input id="f-photo" type="file" accept="image/*">
+      </div>
+    </div>
     <div class="field">
       <label>Nombre</label>
       <input id="f-name" type="text" placeholder="Ej. Café molido 500g">
@@ -685,6 +762,7 @@
       <label>Stock (opcional)</label>
       <input id="f-stock" type="number" min="0" step="1" placeholder="0">
     </div>
+    <p class="modal-error" id="product-modal-error" style="display:none;"></p>
     <div class="modal-actions">
       <button id="cancel-btn">Cancelar</button>
       <button class="save" id="save-btn">Guardar</button>
@@ -780,9 +858,39 @@ async function addProduct(payload){
   return res.json();
 }
 
+async function updateProduct(id, payload){
+  const res = await fetch(API_URL + '/' + id, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if(!res.ok) throw new Error('No se pudo actualizar');
+  return res.json();
+}
+
 async function deleteProduct(id){
   const res = await fetch(API_URL + '/' + id, { method: 'DELETE' });
   if(!res.ok) throw new Error('No se pudo eliminar');
+}
+
+const CLOUDINARY_CLOUD_NAME = '';
+const CLOUDINARY_UPLOAD_PRESET = '';
+
+async function uploadPhoto(file){
+  if(!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_UPLOAD_PRESET){
+    throw new Error('La subida de fotos no está configurada todavía.');
+  }
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
+    method: 'POST',
+    body: formData
+  });
+  if(!res.ok) throw new Error('No se pudo subir la foto');
+  const data = await res.json();
+  return data.secure_url;
 }
 
 async function registerSale(payload){
@@ -853,6 +961,47 @@ function renderChips(){
   });
 }
 
+function groupByCategory(items){
+  const groups = {};
+  items.forEach(p => {
+    const cat = (p.category || 'General').trim() || 'General';
+    if(!groups[cat]) groups[cat] = [];
+    groups[cat].push(p);
+  });
+  return Object.keys(groups).sort((a, b) => a.localeCompare(b, 'es')).map(cat => ({
+    category: cat,
+    items: groups[cat].slice().sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  }));
+}
+
+function productCardHtml(p){
+  const qty = cart[p.id] || 0;
+  const atMax = p.stock !== null && p.stock !== undefined && qty >= p.stock;
+  const outOfStock = p.stock !== null && p.stock !== undefined && p.stock <= 0;
+  return `
+    <div class="card ${qty > 0 ? 'in-cart' : ''}" data-id="${p.id}">
+      ${p.image_url ? `<img src="${p.image_url}" class="card-photo" alt="${p.name}">` : ''}
+      <div class="card-top">
+        <span class="badge">${p.category || 'sin categoría'}</span>
+        <div class="card-top-actions">
+          <button class="edit-btn" data-id="${p.id}" title="Editar producto">✎</button>
+          <button class="del-btn" data-id="${p.id}" title="Eliminar producto">✕</button>
+        </div>
+      </div>
+      <h3>${p.name}</h3>
+      <p class="stock">${p.stock !== null && p.stock !== '' ? p.stock + ' en stock' : 'stock sin definir'}</p>
+      <div class="price-row">
+        <span class="price-tag">${fmtPrice(p.price)}</span>
+        <div class="qty-stepper" data-id="${p.id}">
+          <button class="qty-minus" data-id="${p.id}" ${qty === 0 ? 'disabled' : ''}>−</button>
+          <span class="qty-value">${qty}</span>
+          <button class="qty-plus" data-id="${p.id}" ${atMax || outOfStock ? 'disabled' : ''}>+</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function render(){
   renderChips();
   const filtered = products.filter(p => {
@@ -875,32 +1024,24 @@ function render(){
     }
     return;
   }
-  grid.style.display = 'grid';
+  grid.style.display = 'block';
   empty.style.display = 'none';
 
-  grid.innerHTML = filtered.map(p => {
-    const qty = cart[p.id] || 0;
-    const atMax = p.stock !== null && p.stock !== undefined && qty >= p.stock;
-    const outOfStock = p.stock !== null && p.stock !== undefined && p.stock <= 0;
-    return `
-    <div class="card ${qty > 0 ? 'in-cart' : ''}" data-id="${p.id}">
-      <div class="card-top">
-        <span class="badge">${p.category || 'sin categoría'}</span>
-        <button class="del-btn" data-id="${p.id}" title="Eliminar producto">✕</button>
-      </div>
-      <h3>${p.name}</h3>
-      <p class="stock">${p.stock !== null && p.stock !== '' ? p.stock + ' en stock' : 'stock sin definir'}</p>
-      <div class="price-row">
-        <span class="price-tag">${fmtPrice(p.price)}</span>
-        <div class="qty-stepper" data-id="${p.id}">
-          <button class="qty-minus" data-id="${p.id}" ${qty === 0 ? 'disabled' : ''}>−</button>
-          <span class="qty-value">${qty}</span>
-          <button class="qty-plus" data-id="${p.id}" ${atMax || outOfStock ? 'disabled' : ''}>+</button>
-        </div>
+  grid.innerHTML = groupByCategory(filtered).map(group => `
+    <div class="category-block">
+      <h2 class="category-heading">${group.category}</h2>
+      <div class="category-grid">
+        ${group.items.map(productCardHtml).join('')}
       </div>
     </div>
-  `;
-  }).join('');
+  `).join('');
+
+  grid.querySelectorAll('.edit-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const product = products.find(p => String(p.id) === String(btn.dataset.id));
+      if(product) openProductModal(product);
+    });
+  });
 
   grid.querySelectorAll('.del-btn').forEach(btn => {
     btn.addEventListener('click', async () => {
@@ -937,16 +1078,61 @@ document.getElementById('search').addEventListener('input', (e) => {
   render();
 });
 
-document.getElementById('open-modal').addEventListener('click', () => {
+let editingProductId = null;
+let selectedPhotoFile = null;
+let existingPhotoUrl = null;
+
+function openProductModal(product){
+  editingProductId = product ? product.id : null;
+  selectedPhotoFile = null;
+  existingPhotoUrl = product ? product.image_url : null;
+
+  document.getElementById('product-modal-title').textContent = product ? 'Editar producto' : 'Nuevo producto';
+  document.getElementById('save-btn').textContent = product ? 'Guardar cambios' : 'Guardar';
+  document.getElementById('f-name').value = product ? product.name : '';
+  document.getElementById('f-category').value = product ? product.category : '';
+  document.getElementById('f-price').value = product ? product.price : '';
+  document.getElementById('f-stock').value = product && product.stock !== null && product.stock !== undefined ? product.stock : '';
+  document.getElementById('f-photo').value = '';
+  document.getElementById('product-modal-error').style.display = 'none';
+  updatePhotoPreview(existingPhotoUrl);
+
   overlay.classList.add('show');
   document.getElementById('f-name').focus();
+}
+
+function updatePhotoPreview(url){
+  const img = document.getElementById('f-photo-preview');
+  const empty = document.getElementById('photo-preview-empty');
+  if(url){
+    img.src = url;
+    img.style.display = 'block';
+    empty.style.display = 'none';
+  }else{
+    img.style.display = 'none';
+    empty.style.display = 'flex';
+  }
+}
+
+document.getElementById('f-photo').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if(!file) return;
+  selectedPhotoFile = file;
+  const reader = new FileReader();
+  reader.onload = () => updatePhotoPreview(reader.result);
+  reader.readAsDataURL(file);
 });
+
+document.getElementById('open-modal').addEventListener('click', () => openProductModal(null));
 document.getElementById('cancel-btn').addEventListener('click', closeModal);
 overlay.addEventListener('click', (e) => { if(e.target === overlay) closeModal(); });
 
 function closeModal(){
   overlay.classList.remove('show');
-  ['f-name','f-category','f-price','f-stock'].forEach(id => document.getElementById(id).value = '');
+  ['f-name','f-category','f-price','f-stock','f-photo'].forEach(id => document.getElementById(id).value = '');
+  editingProductId = null;
+  selectedPhotoFile = null;
+  existingPhotoUrl = null;
 }
 
 document.getElementById('save-btn').addEventListener('click', async () => {
@@ -954,25 +1140,51 @@ document.getElementById('save-btn').addEventListener('click', async () => {
   const category = document.getElementById('f-category').value.trim();
   const price = document.getElementById('f-price').value;
   const stock = document.getElementById('f-stock').value;
+  const errorEl = document.getElementById('product-modal-error');
+  errorEl.style.display = 'none';
 
   if(!name || !price){
     alert('Ingresa al menos nombre y precio.');
     return;
   }
 
+  const saveBtn = document.getElementById('save-btn');
+  const originalLabel = saveBtn.textContent;
+
   try{
-    const created = await addProduct({
+    let imageUrl = existingPhotoUrl;
+    if(selectedPhotoFile){
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Subiendo foto...';
+      imageUrl = await uploadPhoto(selectedPhotoFile);
+    }
+
+    saveBtn.textContent = 'Guardando...';
+    const payload = {
       name,
       category: category || 'General',
       price: parseFloat(price),
-      stock: stock === '' ? null : parseInt(stock)
-    });
-    products.unshift(created);
+      stock: stock === '' ? null : parseInt(stock),
+      imageUrl
+    };
+
+    if(editingProductId){
+      const updated = await updateProduct(editingProductId, payload);
+      products = products.map(p => String(p.id) === String(editingProductId) ? updated : p);
+    }else{
+      const created = await addProduct(payload);
+      products.unshift(created);
+      activeCategory = 'todos';
+    }
+
     closeModal();
-    activeCategory = 'todos';
     render();
   }catch(e){
-    statusEl.textContent = 'no se pudo guardar el producto';
+    errorEl.textContent = e.message || 'No se pudo guardar el producto';
+    errorEl.style.display = 'block';
+  }finally{
+    saveBtn.disabled = false;
+    saveBtn.textContent = originalLabel;
   }
 });
 

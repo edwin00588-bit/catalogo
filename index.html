@@ -185,10 +185,32 @@
     color:var(--paper);
   }
 
-  .grid{
+  .category-block{
+    margin-bottom:28px;
+  }
+  .category-heading{
+    font-family:'Fraunces',serif;
+    font-size:16px;
+    font-weight:600;
+    margin:0 0 12px;
+    text-transform:lowercase;
+    color:var(--ink-soft);
+    letter-spacing:0.3px;
+  }
+  .category-grid{
     display:grid;
     grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
     gap:16px;
+  }
+
+  .card-photo{
+    width:100%;
+    height:130px;
+    object-fit:cover;
+    border-radius:8px;
+    margin-bottom:10px;
+    display:block;
+    background:var(--paper-dark);
   }
 
   .card{
@@ -663,6 +685,41 @@ function renderChips(){
   });
 }
 
+function groupByCategory(items){
+  const groups = {};
+  items.forEach(p => {
+    const cat = (p.category || 'General').trim() || 'General';
+    if(!groups[cat]) groups[cat] = [];
+    groups[cat].push(p);
+  });
+  return Object.keys(groups).sort((a, b) => a.localeCompare(b, 'es')).map(cat => ({
+    category: cat,
+    items: groups[cat].slice().sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  }));
+}
+
+function productCardHtml(p){
+  const qty = cart[p.id] || 0;
+  const atMax = p.stock !== null && p.stock !== undefined && qty >= p.stock;
+  const outOfStock = p.stock !== null && p.stock !== undefined && p.stock <= 0;
+  return `
+    <div class="card ${qty > 0 ? 'in-cart' : ''}">
+      ${p.image_url ? `<img src="${p.image_url}" class="card-photo" alt="${p.name}">` : ''}
+      <span class="badge">${p.category || 'sin categoría'}</span>
+      <h3>${p.name}</h3>
+      <p class="stock">${outOfStock ? 'agotado' : (p.stock !== null && p.stock !== '' ? p.stock + ' disponibles' : '')}</p>
+      <div class="price-row">
+        <span class="price-tag">${fmtPrice(p.price)}</span>
+        <div class="qty-stepper" data-id="${p.id}">
+          <button class="qty-minus" data-id="${p.id}" ${qty === 0 ? 'disabled' : ''}>−</button>
+          <span class="qty-value">${qty}</span>
+          <button class="qty-plus" data-id="${p.id}" ${atMax || outOfStock ? 'disabled' : ''}>+</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function render(){
   renderChips();
   const filtered = products.filter(p => {
@@ -685,29 +742,17 @@ function render(){
     }
     return;
   }
-  grid.style.display = 'grid';
+  grid.style.display = 'block';
   empty.style.display = 'none';
 
-  grid.innerHTML = filtered.map(p => {
-    const qty = cart[p.id] || 0;
-    const atMax = p.stock !== null && p.stock !== undefined && qty >= p.stock;
-    const outOfStock = p.stock !== null && p.stock !== undefined && p.stock <= 0;
-    return `
-    <div class="card ${qty > 0 ? 'in-cart' : ''}">
-      <span class="badge">${p.category || 'sin categoría'}</span>
-      <h3>${p.name}</h3>
-      <p class="stock">${outOfStock ? 'agotado' : (p.stock !== null && p.stock !== '' ? p.stock + ' disponibles' : '')}</p>
-      <div class="price-row">
-        <span class="price-tag">${fmtPrice(p.price)}</span>
-        <div class="qty-stepper" data-id="${p.id}">
-          <button class="qty-minus" data-id="${p.id}" ${qty === 0 ? 'disabled' : ''}>−</button>
-          <span class="qty-value">${qty}</span>
-          <button class="qty-plus" data-id="${p.id}" ${atMax || outOfStock ? 'disabled' : ''}>+</button>
-        </div>
+  grid.innerHTML = groupByCategory(filtered).map(group => `
+    <div class="category-block">
+      <h2 class="category-heading">${group.category}</h2>
+      <div class="category-grid">
+        ${group.items.map(productCardHtml).join('')}
       </div>
     </div>
-  `;
-  }).join('');
+  `).join('');
 
   grid.querySelectorAll('.qty-plus').forEach(btn => {
     btn.addEventListener('click', () => {
