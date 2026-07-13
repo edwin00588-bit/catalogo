@@ -1,6 +1,6 @@
 # Tienda de la Confianza
 
-Catálogo de productos con carrito de venta (efectivo, transferencia o fiado), protegido con usuario y contraseña.
+Catálogo de productos con carrito de venta (efectivo, transferencia o fiado), protegido con usuario y contraseña. Los datos (productos y ventas) se guardan en una base de datos PostgreSQL.
 
 ## Uso local
 
@@ -17,7 +17,10 @@ Copia `.env.example` a `.env` y define:
 
 - `AUTH_USER` — usuario de acceso a la tienda.
 - `AUTH_PASS` — contraseña de acceso.
+- `DATABASE_URL` — connection string de tu base de datos PostgreSQL (por ejemplo de [Neon](https://neon.tech)).
 - `PORT` — opcional, puerto del servidor (por defecto 3001; en Render lo asigna automáticamente).
+
+Al arrancar, el servidor crea automáticamente las tablas `products` y `sales` si no existen.
 
 ## Desplegar en Render
 
@@ -27,7 +30,7 @@ Copia `.env.example` a `.env` y define:
 4. Configura:
    - **Build Command:** `npm install`
    - **Start Command:** `npm start`
-5. En la sección **Environment**, agrega las variables `AUTH_USER` y `AUTH_PASS` con el usuario y contraseña que quieras usar en producción.
+5. En la sección **Environment**, agrega las variables `AUTH_USER`, `AUTH_PASS` y `DATABASE_URL` (usa el connection string de tu base de datos Neon).
 6. Despliega. Render te da una URL pública (`https://tu-app.onrender.com`) — esa es la que puedes abrir desde el celular o cualquier lugar.
 
-**Importante:** en el plan gratuito de Render, el almacenamiento en disco (`products.json`, `sales.json`) no es persistente entre reinicios del servicio — los datos pueden perderse cuando el servicio se "duerme" por inactividad y despierta de nuevo. Para una tienda en producción real, conviene migrar a una base de datos (por ejemplo PostgreSQL gratuito de Render) más adelante.
+**Nota:** en el plan gratuito de Render, el servicio "se duerme" tras ~15 minutos sin uso; la primera visita después de eso puede tardar hasta 50 segundos. Los datos, al estar en Neon (no en disco local), sí persisten sin importar cuántas veces se reinicie el servicio.
