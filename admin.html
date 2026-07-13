@@ -450,11 +450,28 @@
     color:var(--paper);
   }
 
-  .section-title{
-    font-family:'Fraunces',serif;
-    font-size:18px;
-    font-weight:600;
-    margin:32px 0 14px;
+  .date-filters{
+    display:flex;
+    align-items:flex-end;
+    gap:14px;
+    margin-bottom:18px;
+    flex-wrap:wrap;
+  }
+  .date-filters .field{margin-bottom:0;}
+  .date-filters input[type="date"]{
+    padding:8px 10px;
+    border-radius:7px;
+    border:1px solid var(--line);
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    background:#fff;
+    color:var(--ink);
+  }
+  .date-filters-hint{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    padding-bottom:9px;
   }
   .table-wrap{
     overflow-x:auto;
@@ -483,11 +500,6 @@
     vertical-align:top;
   }
   .detail-table tr:last-child td{border-bottom:none;}
-  .detail-table .cell-total{
-    font-family:'IBM Plex Mono',monospace;
-    color:var(--gold);
-    white-space:nowrap;
-  }
 
   .cell-name{font-weight:500;}
   .cell-username{
@@ -571,9 +583,25 @@
 
   <div id="view-customers" style="display:none;">
     <div class="toolbar">
-      <div style="flex:1;"></div>
+      <div class="search-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="customer-search" type="text" placeholder="Buscar cliente...">
+      </div>
       <button class="add-btn" id="open-customer-modal">+ Nuevo cliente</button>
     </div>
+
+    <div class="date-filters">
+      <div class="field">
+        <label>Desde</label>
+        <input id="f-date-from" type="date">
+      </div>
+      <div class="field">
+        <label>Hasta</label>
+        <input id="f-date-to" type="date">
+      </div>
+      <span class="date-filters-hint">Estas fechas se aplican al generar el PDF de soporte.</span>
+    </div>
+
     <div class="table-wrap">
       <table class="detail-table" id="customers-table">
         <thead>
@@ -591,25 +619,6 @@
     <div class="empty" id="customer-empty" style="display:none;">
       <p>Aún no hay clientes</p>
       <span>Crea uno con "Nuevo cliente" para darle acceso a la tienda.</span>
-    </div>
-
-    <h2 class="section-title">Detallado de pedidos</h2>
-    <div class="table-wrap">
-      <table class="detail-table" id="orders-table">
-        <thead>
-          <tr>
-            <th>Cliente</th>
-            <th>Fecha</th>
-            <th>Productos</th>
-            <th>Total</th>
-          </tr>
-        </thead>
-        <tbody id="orders-tbody"></tbody>
-      </table>
-    </div>
-    <div class="empty" id="orders-empty" style="display:none;">
-      <p>Aún no hay pedidos</p>
-      <span>Aquí verás el detalle de cada pedido por cliente.</span>
     </div>
   </div>
 
@@ -1047,7 +1056,6 @@ function switchTab(tab){
   document.getElementById('view-customers').style.display = tab === 'customers' ? 'block' : 'none';
   if(tab === 'customers'){
     loadCustomers();
-    loadOrders();
   }
 }
 
@@ -1063,36 +1071,6 @@ async function loadStats(){
   }
 }
 
-async function loadOrders(){
-  const tbody = document.getElementById('orders-tbody');
-  const table = document.getElementById('orders-table');
-  const empty = document.getElementById('orders-empty');
-  try{
-    const res = await fetch('/api/orders');
-    if(!res.ok) throw new Error('bad response');
-    const orders = await res.json();
-
-    if(orders.length === 0){
-      table.style.display = 'none';
-      empty.style.display = 'block';
-      return;
-    }
-    table.style.display = 'table';
-    empty.style.display = 'none';
-
-    tbody.innerHTML = orders.map(o => `
-      <tr>
-        <td><span class="cell-name">${o.customer_name}</span><span class="cell-username">${o.customer_username}</span></td>
-        <td>${new Date(o.created_at).toLocaleString('es-CO')}</td>
-        <td>${o.items.map(it => `${it.qty}x ${it.name}`).join(', ')}</td>
-        <td class="cell-total">${fmtPrice(o.total)}</td>
-      </tr>
-    `).join('');
-  }catch(e){
-    statusEl.textContent = 'no se pudo cargar el detallado de pedidos';
-  }
-}
-
 async function loadCustomers(){
   try{
     const res = await fetch(CUSTOMERS_URL);
@@ -1105,23 +1083,37 @@ async function loadCustomers(){
 }
 
 let customersCache = [];
+let customerSearchTerm = '';
 
 function renderCustomers(customers){
   customersCache = customers;
+  applyCustomerFilter();
+}
+
+function applyCustomerFilter(){
+  const term = customerSearchTerm.toLowerCase();
+  const filtered = customersCache.filter(c =>
+    c.name.toLowerCase().includes(term) || c.username.toLowerCase().includes(term)
+  );
+
   const table = document.getElementById('customers-table');
   const tbody = document.getElementById('customers-tbody');
   const empty = document.getElementById('customer-empty');
 
-  if(customers.length === 0){
+  if(filtered.length === 0){
     tbody.innerHTML = '';
     table.style.display = 'none';
     empty.style.display = 'block';
+    empty.querySelector('p').textContent = customersCache.length === 0 ? 'Aún no hay clientes' : 'Sin resultados';
+    empty.querySelector('span').textContent = customersCache.length === 0
+      ? 'Crea uno con "Nuevo cliente" para darle acceso a la tienda.'
+      : 'Prueba con otro nombre o usuario.';
     return;
   }
   table.style.display = 'table';
   empty.style.display = 'none';
 
-  tbody.innerHTML = customers.map(c => {
+  tbody.innerHTML = filtered.map(c => {
     const balance = Number(c.pending_total);
     return `
     <tr data-id="${c.id}">
@@ -1132,6 +1124,7 @@ function renderCustomers(customers){
       <td>
         <div class="table-actions">
           <button class="abonar-btn" data-id="${c.id}" ${balance <= 0 ? 'disabled' : ''}>Abonar</button>
+          <button class="soporte-btn" data-id="${c.id}">Soporte</button>
           <button class="del-cust-btn" data-id="${c.id}" title="Eliminar cliente">✕</button>
         </div>
       </td>
@@ -1143,6 +1136,10 @@ function renderCustomers(customers){
     btn.addEventListener('click', () => openPaymentModal(btn.dataset.id));
   });
 
+  tbody.querySelectorAll('.soporte-btn').forEach(btn => {
+    btn.addEventListener('click', () => downloadStatement(btn.dataset.id));
+  });
+
   tbody.querySelectorAll('.del-cust-btn').forEach(btn => {
     btn.addEventListener('click', async () => {
       if(!confirm('¿Eliminar este cliente? También se borra su historial de pedidos y abonos.')) return;
@@ -1150,13 +1147,27 @@ function renderCustomers(customers){
         const res = await fetch(`${CUSTOMERS_URL}/${btn.dataset.id}`, { method: 'DELETE' });
         if(!res.ok) throw new Error('No se pudo eliminar');
         loadCustomers();
-        loadOrders();
         loadStats();
       }catch(e){
         statusEl.textContent = 'no se pudo eliminar el cliente';
       }
     });
   });
+}
+
+document.getElementById('customer-search').addEventListener('input', (e) => {
+  customerSearchTerm = e.target.value;
+  applyCustomerFilter();
+});
+
+function downloadStatement(customerId){
+  const from = document.getElementById('f-date-from').value;
+  const to = document.getElementById('f-date-to').value;
+  const params = new URLSearchParams();
+  if(from) params.set('from', from);
+  if(to) params.set('to', to);
+  const query = params.toString();
+  window.open(`${CUSTOMERS_URL}/${customerId}/statement${query ? '?' + query : ''}`, '_blank');
 }
 
 const paymentOverlay = document.getElementById('payment-overlay');

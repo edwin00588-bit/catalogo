@@ -4,6 +4,7 @@ const cors = require('cors');
 const basicAuth = require('express-basic-auth');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const PDFDocument = require('pdfkit');
 
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
@@ -369,15 +370,106 @@ app.get('/api/customers/:id/payments', requireAuth, async (req, res, next) => {
   }
 });
 
-app.get('/api/orders', requireAuth, async (req, res, next) => {
+function formatMoney(n) {
+  return Number(n).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+
+function pdfRow(doc, left, right, opts = {}) {
+  const y = doc.y;
+  const leftX = doc.page.margins.left;
+  const rightX = 390;
+  doc.fontSize(opts.size || 10).fillColor(opts.color || '#000000')
+    .text(left, leftX, y, { width: rightX - leftX - 10 });
+  const afterLeftY = doc.y;
+  doc.fontSize(opts.size || 10).fillColor(opts.color || '#000000')
+    .text(right, rightX, y, { width: 515 - rightX, align: 'right' });
+  doc.y = Math.max(afterLeftY, doc.y);
+}
+
+app.get('/api/customers/:id/statement', requireAuth, async (req, res, next) => {
   try {
-    const { rows } = await pool.query(`
-      SELECT o.*, c.name AS customer_name, c.username AS customer_username
-      FROM orders o
-      JOIN customers c ON c.id = o.customer_id
-      ORDER BY o.created_at DESC
-    `);
-    res.json(rows);
+    const id = Number(req.params.id);
+    const from = req.query.from || null;
+    const to = req.query.to || null;
+
+    const { rows: customerRows } = await pool.query('SELECT * FROM customers WHERE id = $1', [id]);
+    const customer = customerRows[0];
+    if (!customer) {
+      return res.status(404).json({ error: 'Cliente no encontrado.' });
+    }
+
+    const { rows: orders } = await pool.query(
+      `SELECT * FROM orders WHERE customer_id = $1
+        AND ($2::date IS NULL OR created_at >= $2::date)
+        AND ($3::date IS NULL OR created_at < $3::date + INTERVAL '1 day')
+       ORDER BY created_at ASC`,
+      [id, from, to]
+    );
+    const { rows: payments } = await pool.query(
+      `SELECT * FROM payments WHERE customer_id = $1
+        AND ($2::date IS NULL OR created_at >= $2::date)
+        AND ($3::date IS NULL OR created_at < $3::date + INTERVAL '1 day')
+       ORDER BY created_at ASC`,
+      [id, from, to]
+    );
+    const { balance } = await getCustomerBalance(pool, id);
+
+    const doc = new PDFDocument({ margin: 40, size: 'A4' });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="soporte-${customer.username}.pdf"`);
+    doc.pipe(res);
+
+    doc.fontSize(18).fillColor('#000000').text('Tienda de la Confianza', { align: 'left' });
+    doc.fontSize(11).fillColor('#666666').text('Estado de cuenta / Soporte', { align: 'left' });
+    doc.moveDown();
+
+    doc.fontSize(13).fillColor('#000000').text(`Cliente: ${customer.name}`);
+    doc.fontSize(10).fillColor('#666666').text(`Usuario: ${customer.username}`);
+    const periodText = from || to
+      ? `Periodo: ${from || 'inicio'} a ${to || 'hoy'}`
+      : 'Historial completo';
+    doc.fontSize(10).fillColor('#666666').text(periodText);
+    doc.moveDown();
+
+    doc.fontSize(12).fillColor('#000000').text('Compras', { underline: true });
+    doc.moveDown(0.3);
+    let periodPurchased = 0;
+    if (orders.length === 0) {
+      doc.fontSize(10).fillColor('#666666').text('Sin compras en este periodo.');
+    } else {
+      orders.forEach((o) => {
+        periodPurchased += Number(o.total);
+        const dateText = new Date(o.created_at).toLocaleDateString('es-CO');
+        const itemsText = o.items.map((it) => `${it.qty}x ${it.name}`).join(', ');
+        pdfRow(doc, `${dateText} — ${itemsText}`, `$${formatMoney(o.total)}`);
+        doc.moveDown(0.3);
+      });
+    }
+    doc.moveDown(0.2);
+    pdfRow(doc, '', `Subtotal comprado: $${formatMoney(periodPurchased)}`, { size: 11 });
+    doc.moveDown();
+
+    doc.fontSize(12).fillColor('#000000').text('Abonos', { underline: true });
+    doc.moveDown(0.3);
+    let periodPaid = 0;
+    if (payments.length === 0) {
+      doc.fontSize(10).fillColor('#666666').text('Sin abonos en este periodo.');
+    } else {
+      payments.forEach((p) => {
+        periodPaid += Number(p.amount);
+        const dateText = new Date(p.created_at).toLocaleDateString('es-CO');
+        const noteText = p.note ? ` — ${p.note}` : '';
+        pdfRow(doc, `${dateText}${noteText}`, `$${formatMoney(p.amount)}`);
+        doc.moveDown(0.3);
+      });
+    }
+    doc.moveDown(0.2);
+    pdfRow(doc, '', `Subtotal abonado: $${formatMoney(periodPaid)}`, { size: 11 });
+    doc.moveDown(1);
+
+    pdfRow(doc, '', `Saldo actual: $${formatMoney(balance)}`, { size: 14, color: '#D0201F' });
+
+    doc.end();
   } catch (err) {
     next(err);
   }
