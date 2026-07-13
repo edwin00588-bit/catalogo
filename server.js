@@ -5,6 +5,8 @@ const basicAuth = require('express-basic-auth');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const PDFDocument = require('pdfkit');
+const multer = require('multer');
+const { v2: cloudinary } = require('cloudinary');
 
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
@@ -19,6 +21,26 @@ if (!process.env.AUTH_USER || !process.env.AUTH_PASS) {
 if (!process.env.JWT_SECRET) {
   throw new Error('Falta JWT_SECRET. Defínelo en el archivo .env.');
 }
+if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+  throw new Error('Faltan las credenciales de Cloudinary. Defínelas en el archivo .env.');
+}
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
+});
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (!file.mimetype.startsWith('image/')) {
+      return cb(new Error('El archivo debe ser una imagen.'));
+    }
+    cb(null, true);
+  }
+});
 
 const requireAuth = basicAuth({
   users: { [process.env.AUTH_USER]: process.env.AUTH_PASS },
@@ -50,6 +72,26 @@ app.get('/', (req, res) => {
 
 app.get('/admin', requireAuth, (req, res) => {
   res.sendFile(path.join(__dirname, 'admin.html'));
+});
+
+app.post('/api/upload-image', requireAuth, upload.single('image'), async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No se recibió ninguna imagen.' });
+    }
+
+    const uploadResult = await new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        { folder: 'tienda-de-la-confianza' },
+        (err, result) => (err ? reject(err) : resolve(result))
+      );
+      stream.end(req.file.buffer);
+    });
+
+    res.json({ url: uploadResult.secure_url });
+  } catch (err) {
+    next(err);
+  }
 });
 
 app.get('/api/products', async (req, res, next) => {

@@ -838,7 +838,8 @@ async function loadProducts(silent){
       name: r.name,
       category: r.category,
       price: r.price,
-      stock: r.stock
+      stock: r.stock,
+      image_url: r.image_url
     }));
     if(!silent) statusEl.textContent = '';
   }catch(e){
@@ -873,24 +874,17 @@ async function deleteProduct(id){
   if(!res.ok) throw new Error('No se pudo eliminar');
 }
 
-const CLOUDINARY_CLOUD_NAME = '';
-const CLOUDINARY_UPLOAD_PRESET = '';
-
 async function uploadPhoto(file){
-  if(!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_UPLOAD_PRESET){
-    throw new Error('La subida de fotos no está configurada todavía.');
-  }
   const formData = new FormData();
-  formData.append('file', file);
-  formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+  formData.append('image', file);
 
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
+  const res = await fetch('/api/upload-image', {
     method: 'POST',
     body: formData
   });
   if(!res.ok) throw new Error('No se pudo subir la foto');
   const data = await res.json();
-  return data.secure_url;
+  return data.url;
 }
 
 async function registerSale(payload){
