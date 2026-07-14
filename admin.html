@@ -915,7 +915,7 @@ function setQty(id, qty){
   const product = products.find(p => String(p.id) === String(id));
   if(!product) return;
   let next = Math.max(0, qty);
-  if(product.stock !== null && product.stock !== undefined){
+  if(product.stock !== null && product.stock !== undefined && product.stock > 0){
     next = Math.min(next, product.stock);
   }
   if(next === 0) delete cart[id];
@@ -970,8 +970,7 @@ function groupByCategory(items){
 
 function productCardHtml(p){
   const qty = cart[p.id] || 0;
-  const atMax = p.stock !== null && p.stock !== undefined && qty >= p.stock;
-  const outOfStock = p.stock !== null && p.stock !== undefined && p.stock <= 0;
+  const atMax = p.stock !== null && p.stock !== undefined && p.stock > 0 && qty >= p.stock;
   return `
     <div class="card ${qty > 0 ? 'in-cart' : ''}" data-id="${p.id}">
       ${p.image_url ? `<img src="${p.image_url}" class="card-photo" alt="${p.name}">` : ''}
@@ -989,7 +988,7 @@ function productCardHtml(p){
         <div class="qty-stepper" data-id="${p.id}">
           <button class="qty-minus" data-id="${p.id}" ${qty === 0 ? 'disabled' : ''}>−</button>
           <span class="qty-value">${qty}</span>
-          <button class="qty-plus" data-id="${p.id}" ${atMax || outOfStock ? 'disabled' : ''}>+</button>
+          <button class="qty-plus" data-id="${p.id}" ${atMax ? 'disabled' : ''}>+</button>
         </div>
       </div>
     </div>

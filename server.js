@@ -213,7 +213,7 @@ app.post('/api/sales', requireAuth, async (req, res, next) => {
         await client.query('ROLLBACK');
         return res.status(400).json({ error: `Cantidad inválida para ${product.name}.` });
       }
-      if (product.stock !== null && quantity > product.stock) {
+      if (product.stock !== null && product.stock > 0 && quantity > product.stock) {
         await client.query('ROLLBACK');
         return res.status(400).json({ error: `Stock insuficiente para ${product.name}.` });
       }
@@ -221,7 +221,7 @@ app.post('/api/sales', requireAuth, async (req, res, next) => {
     }
 
     for (const item of saleItems) {
-      await client.query('UPDATE products SET stock = stock - $1 WHERE id = $2 AND stock IS NOT NULL', [item.qty, item.productId]);
+      await client.query('UPDATE products SET stock = GREATEST(stock - $1, 0) WHERE id = $2 AND stock IS NOT NULL', [item.qty, item.productId]);
     }
 
     const total = saleItems.reduce((sum, item) => sum + item.price * item.qty, 0);
@@ -321,7 +321,7 @@ app.post('/api/orders', requireCustomer, async (req, res, next) => {
         await client.query('ROLLBACK');
         return res.status(400).json({ error: `Cantidad inválida para ${product.name}.` });
       }
-      if (product.stock !== null && quantity > product.stock) {
+      if (product.stock !== null && product.stock > 0 && quantity > product.stock) {
         await client.query('ROLLBACK');
         return res.status(400).json({ error: `Stock insuficiente para ${product.name}.` });
       }
@@ -329,7 +329,7 @@ app.post('/api/orders', requireCustomer, async (req, res, next) => {
     }
 
     for (const item of orderItems) {
-      await client.query('UPDATE products SET stock = stock - $1 WHERE id = $2 AND stock IS NOT NULL', [item.qty, item.productId]);
+      await client.query('UPDATE products SET stock = GREATEST(stock - $1, 0) WHERE id = $2 AND stock IS NOT NULL', [item.qty, item.productId]);
     }
 
     const total = orderItems.reduce((sum, item) => sum + item.price * item.qty, 0);
